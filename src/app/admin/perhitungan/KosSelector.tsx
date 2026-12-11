@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { CheckSquare, Square, Search, Calculator, RotateCcw, Users } from "lucide-react";
+import { syncSelectedKos } from "@/features/saw/actions";
 
 interface KosItem {
   id: string;
@@ -45,13 +46,13 @@ export function KosSelector({ allKos, selectedIds }: KosSelectorProps) {
 
   const applySelection = () => {
     const ids = Array.from(selected);
-    const params = new URLSearchParams();
-    if (ids.length < allKos.length) {
-      // Only pass params if not all selected
-      ids.forEach((id) => params.append("kos", id));
-    }
-    startTransition(() => {
-      router.push(`/admin/perhitungan?${params.toString()}`);
+    startTransition(async () => {
+      await syncSelectedKos(ids);
+      if (window.location.search) {
+        router.replace("/admin/perhitungan");
+      } else {
+        router.refresh();
+      }
     });
   };
 

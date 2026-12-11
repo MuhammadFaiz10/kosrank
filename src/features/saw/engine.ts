@@ -2,14 +2,11 @@ import { prisma } from "@/lib/prisma";
 import {
   calculateDistance,
   facilityLevelFromCount,
-  getC1Score,
-  getC2Score,
-  getC3Score,
-  getC4Score,
-  getC5Score,
   parseRoomArea,
   rankFromScoreMatrix,
+  scoreKosWithSubCriteria,
   SEEDED_KOS_SCORES,
+  type SubCriteriaRule,
   UBSI_MARGONDA_COORDS,
 } from "./scorers";
 
@@ -21,11 +18,15 @@ export * from "./scorers";
  * Used for dynamic frontend personalization without database mutations.
  */
 export async function calculateDynamicSAW(customLat?: number, customLng?: number) {
+  const hasCustomCoords = customLat != null && customLng != null;
   const targetLat = customLat ?? UBSI_MARGONDA_COORDS.lat;
   const targetLng = customLng ?? UBSI_MARGONDA_COORDS.lng;
 
-  // 1. Get criteria
-  const criteriaList = await prisma.criteria.findMany();
+  // 1. Get criteria beserta sub-kriteria dari DB
+  const criteriaList = await prisma.criteria.findMany({
+    include: { subCriteria: true },
+    orderBy: { code: "asc" },
+  });
 
   // 2. Get active kos listings
   const kosList = await prisma.kos.findMany({
@@ -35,42 +36,65 @@ export async function calculateDynamicSAW(customLat?: number, customLng?: number
         include: { facility: true },
       },
       images: true,
+      ratingKecocokan: true,
     },
   });
 
   if (kosList.length === 0 || criteriaList.length === 0) return [];
 
-  // Map criteria weight lookup
+  // Map criteria weight, attribute, dan sub-kriteria lookup
   const weights: Record<string, number> = {};
   const attributes: Record<string, "COST" | "BENEFIT"> = {};
+  const subCriteriaByCode: Record<string, SubCriteriaRule[]> = {};
   for (const c of criteriaList) {
     weights[c.code] = c.weight;
     attributes[c.code] = c.attribute;
+    subCriteriaByCode[c.code] = c.subCriteria.map((s) => ({ value: s.value, score: s.score }));
   }
 
-  // 3. Score calculation
+  // 3. Score calculation (memakai rubrik SubCriteria di DB + konsisten dengan modul SPK)
   const scoreMatrix: Record<string, Record<string, number>> = {};
   const distances: Record<string, number> = {};
 
   for (const kos of kosList) {
     scoreMatrix[kos.id] = {};
 
-    // Calculate distance
     const distMeters = calculateDistance(kos.latitude, kos.longitude, targetLat, targetLng);
     distances[kos.id] = distMeters;
-    const distKm = distMeters / 1000;
+    const distKm = hasCustomCoords ? distMeters / 1000 : (kos.jarakKm ?? distMeters / 1000);
 
-    // Ranking global murni dari data — tanpa override nama (override hanya
-    // untuk tampilan terisolasi /saw via getSAWCalculationDetails)
-    scoreMatrix[kos.id]["C1"] = getC1Score(kos.price);
-    scoreMatrix[kos.id]["C2"] = getC2Score(facilityLevelFromCount(kos.facilities.length));
-    scoreMatrix[kos.id]["C3"] = getC3Score(distKm);
-    scoreMatrix[kos.id]["C4"] = getC4Score(parseRoomArea(kos.roomSize));
-    scoreMatrix[kos.id]["C5"] = getC5Score(kos.rating);
+    const teksCount = kos.fasilitasTeks
+      ? kos.fasilitasTeks.split(";").filter((s) => s.trim()).length
+      : 0;
+    const facilityCount = teksCount || kos.facilities.length;
+    const fasilitasLevel = kos.fasilitasLevel ?? facilityLevelFromCount(facilityCount);
+    const area =
+      kos.panjangM && kos.lebarM ? kos.panjangM * kos.lebarM : parseRoomArea(kos.roomSize);
+
+    const baseScores = scoreKosWithSubCriteria(
+      {
+        price: kos.price,
+        facilityCount,
+        fasilitasLevel,
+        distanceKm: distKm,
+        area,
+        rating: kos.rating,
+      },
+      subCriteriaByCode
+    );
+
+    for (const c of criteriaList) {
+      if (c.code in baseScores) {
+        scoreMatrix[kos.id][c.code] = baseScores[c.code as keyof typeof baseScores];
+      } else {
+        scoreMatrix[kos.id][c.code] =
+          kos.ratingKecocokan.find((r) => r.criteriaCode === c.code)?.nilai ?? 20;
+      }
+    }
   }
 
   // 4-5. Normalization + weighted sum (pure, shared math)
-  const criteriaCodes = ["C1", "C2", "C3", "C4", "C5"];
+  const criteriaCodes = criteriaList.map((c) => c.code);
   const scores = rankFromScoreMatrix(
     kosList.map((k) => k.id),
     scoreMatrix,
@@ -119,6 +143,7 @@ export async function calculateAndUpdateSAW() {
 
 export async function getSAWCalculationDetails(kosIds?: string[], useSeededScores = false) {
   const criteriaList = await prisma.criteria.findMany({
+    include: { subCriteria: true },
     orderBy: { code: "asc" },
   });
 
@@ -128,20 +153,23 @@ export async function getSAWCalculationDetails(kosIds?: string[], useSeededScore
 
   const kosList = await prisma.kos.findMany({
     where: whereClause,
-    orderBy: { createdAt: "desc" },
+    orderBy: [{ kode: "asc" }, { createdAt: "desc" }],
     include: {
       facilities: {
         include: { facility: true },
       },
+      ratingKecocokan: true,
     },
   });
 
-  // map weight lookup
+  // map weight, attribute, dan sub-kriteria lookup
   const weights: Record<string, number> = {};
   const attributes: Record<string, "COST" | "BENEFIT"> = {};
+  const subCriteriaByCode: Record<string, SubCriteriaRule[]> = {};
   for (const c of criteriaList) {
     weights[c.code] = c.weight;
     attributes[c.code] = c.attribute;
+    subCriteriaByCode[c.code] = c.subCriteria.map((s) => ({ value: s.value, score: s.score }));
   }
 
   const scoreMatrix: Record<string, Record<string, number>> = {};
@@ -151,20 +179,45 @@ export async function getSAWCalculationDetails(kosIds?: string[], useSeededScore
   for (const kos of kosList) {
     scoreMatrix[kos.id] = {};
     const distMeters = calculateDistance(kos.latitude, kos.longitude, targetLat, targetLng);
-    const distKm = distMeters / 1000;
+    const distKm = kos.jarakKm ?? distMeters / 1000;
     const isSeeded = SEEDED_KOS_SCORES[kos.name];
     // Override skor eksak Excel hanya untuk tampilan terisolasi 5 alternatif (/saw)
     const useSeeded = useSeededScores && isSeeded;
 
-    scoreMatrix[kos.id]["C1"] = useSeeded ? isSeeded.C1 : getC1Score(kos.price);
-    scoreMatrix[kos.id]["C2"] = useSeeded ? isSeeded.C2 : getC2Score(facilityLevelFromCount(kos.facilities.length));
-    scoreMatrix[kos.id]["C3"] = useSeeded ? isSeeded.C3 : getC3Score(distKm);
-    scoreMatrix[kos.id]["C4"] = useSeeded ? isSeeded.C4 : getC4Score(parseRoomArea(kos.roomSize));
-    scoreMatrix[kos.id]["C5"] = useSeeded ? isSeeded.C5 : getC5Score(kos.rating);
+    const teksCount = kos.fasilitasTeks
+      ? kos.fasilitasTeks.split(";").filter((s) => s.trim()).length
+      : 0;
+    const facilityCount = teksCount || kos.facilities.length;
+    const fasilitasLevel = kos.fasilitasLevel ?? facilityLevelFromCount(facilityCount);
+    const area =
+      kos.panjangM && kos.lebarM ? kos.panjangM * kos.lebarM : parseRoomArea(kos.roomSize);
+
+    const baseScores = scoreKosWithSubCriteria(
+      {
+        price: kos.price,
+        facilityCount,
+        fasilitasLevel,
+        distanceKm: distKm,
+        area,
+        rating: kos.rating,
+      },
+      subCriteriaByCode
+    );
+
+    for (const c of criteriaList) {
+      if (useSeeded && c.code in isSeeded) {
+        scoreMatrix[kos.id][c.code] = isSeeded[c.code];
+      } else if (c.code in baseScores) {
+        scoreMatrix[kos.id][c.code] = baseScores[c.code as keyof typeof baseScores];
+      } else {
+        scoreMatrix[kos.id][c.code] =
+          kos.ratingKecocokan.find((r) => r.criteriaCode === c.code)?.nilai ?? 20;
+      }
+    }
   }
 
   const normalMatrix: Record<string, Record<string, number>> = {};
-  const criteriaCodes = ["C1", "C2", "C3", "C4", "C5"];
+  const criteriaCodes = criteriaList.map((c) => c.code);
 
   for (const code of criteriaCodes) {
     const values = kosList.map((k) => scoreMatrix[k.id][code] || 0);
@@ -198,7 +251,7 @@ export async function getSAWCalculationDetails(kosIds?: string[], useSeededScore
 
     return {
       kos,
-      score: parseFloat(score.toFixed(4)),
+      score: Math.round(score * 10000 + 1e-9) / 10000,
       steps,
     };
   });

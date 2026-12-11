@@ -13,14 +13,21 @@ import {
   validateBobotTotal,
 } from "./spk"
 import { DEFAULT_CRITERIA } from "./default-rubric"
+import { calculateAndUpdateSAW } from "@/features/saw/engine"
 
 function revalidateSpk() {
   for (const base of ["/kos", "/app/kos"]) {
     revalidatePath(base)
     revalidatePath(`${base}/alternatif`)
+    revalidatePath(`${base}/kriteria`)
+    revalidatePath(`${base}/sub-kriteria`)
     revalidatePath(`${base}/bobot`)
     revalidatePath(`${base}/hasil`)
   }
+  revalidatePath("/admin/kriteria")
+  revalidatePath("/admin/sub-kriteria")
+  revalidatePath("/admin/perhitungan")
+  revalidatePath("/admin/hasil-akhir")
 }
 
 // ─── FR-3: atur bobot (total wajib tepat 1,0) ───────────────────────────────
@@ -46,6 +53,7 @@ export async function updateBobot(
     })
   }
 
+  await calculateAndUpdateSAW()
   revalidateSpk()
   revalidatePath("/")
   revalidatePath("/explore")
@@ -211,6 +219,7 @@ export async function createKriteria(
     })
   }
 
+  await calculateAndUpdateSAW()
   revalidateSpk()
   revalidatePath("/saw")
   revalidatePath("/")
@@ -237,6 +246,8 @@ export async function updateKriteria(
     data: { name: parsed.data.name, attribute: parsed.data.attribute, weight: parsed.data.weight },
   })
 
+  await calculateAndUpdateSAW()
+  await calculateAndUpdateSAW()
   revalidateSpk()
   revalidatePath("/saw")
   revalidatePath("/")
@@ -257,6 +268,8 @@ export async function deleteKriteria(id: string): Promise<{ success: boolean; er
   }
 
   await prisma.criteria.delete({ where: { id } })
+  await calculateAndUpdateSAW()
+  await calculateAndUpdateSAW()
   revalidateSpk()
   revalidatePath("/saw")
   revalidatePath("/")
@@ -282,9 +295,13 @@ export async function createSubKriteria(
   }
 
   await prisma.subCriteria.create({ data: parsed.data })
+  await syncAllRatingKecocokan()
+  await calculateAndUpdateSAW()
+  await calculateAndUpdateSAW()
   revalidateSpk()
   revalidatePath("/saw")
-  revalidatePath("/admin/sub-kriteria")
+  revalidatePath("/")
+  revalidatePath("/explore")
   return { success: true }
 }
 
@@ -298,17 +315,25 @@ export async function updateSubKriteria(
   }
 
   await prisma.subCriteria.update({ where: { id }, data: parsed.data })
+  await syncAllRatingKecocokan()
+  await calculateAndUpdateSAW()
+  await calculateAndUpdateSAW()
   revalidateSpk()
   revalidatePath("/saw")
-  revalidatePath("/admin/sub-kriteria")
+  revalidatePath("/")
+  revalidatePath("/explore")
   return { success: true }
 }
 
 export async function deleteSubKriteria(id: string): Promise<{ success: boolean }> {
   await prisma.subCriteria.delete({ where: { id } })
+  await syncAllRatingKecocokan()
+  await calculateAndUpdateSAW()
+  await calculateAndUpdateSAW()
   revalidateSpk()
   revalidatePath("/saw")
-  revalidatePath("/admin/sub-kriteria")
+  revalidatePath("/")
+  revalidatePath("/explore")
   return { success: true }
 }
 
@@ -317,18 +342,18 @@ export async function deleteSubKriteria(id: string): Promise<{ success: boolean 
 export async function clearKriteria(): Promise<{ success: boolean }> {
   // Cascade menghapus sub kriteria dan rating kecocokan terkait
   await prisma.criteria.deleteMany({})
+  await calculateAndUpdateSAW()
   revalidateSpk()
   revalidatePath("/saw")
-  revalidatePath("/admin/kriteria")
-  revalidatePath("/admin/sub-kriteria")
   return { success: true }
 }
 
 export async function clearSubKriteria(): Promise<{ success: boolean }> {
   await prisma.subCriteria.deleteMany({})
+  await syncAllRatingKecocokan()
+  await calculateAndUpdateSAW()
   revalidateSpk()
   revalidatePath("/saw")
-  revalidatePath("/admin/sub-kriteria")
   return { success: true }
 }
 
@@ -336,6 +361,7 @@ export async function resetBobotDefault(): Promise<{ success: boolean }> {
   for (const c of DEFAULT_CRITERIA) {
     await prisma.criteria.updateMany({ where: { code: c.code }, data: { weight: c.weight } })
   }
+  await calculateAndUpdateSAW()
   revalidateSpk()
   revalidatePath("/saw")
   return { success: true }
@@ -356,10 +382,12 @@ export async function restoreDefaultRubric(): Promise<{ success: boolean }> {
 
   // Matriks X semua kos dibangun ulang dari pemetaan 4.1
   await syncAllRatingKecocokan()
+  await calculateAndUpdateSAW()
 
+  await calculateAndUpdateSAW()
   revalidateSpk()
   revalidatePath("/saw")
-  revalidatePath("/admin/kriteria")
-  revalidatePath("/admin/sub-kriteria")
+  revalidatePath("/")
+  revalidatePath("/explore")
   return { success: true }
 }

@@ -9,7 +9,9 @@ import {
   getC3Score,
   getC4Score,
   getC5Score,
+  matchSubCriteriaScore,
   parseRoomArea,
+  scoreKosWithSubCriteria,
 } from "./engine";
 
 // Bobot & atribut dari data_kost.xlsx (juga di-seed ke tabel Criteria)
@@ -103,5 +105,79 @@ describe("rankFromScoreMatrix — oracle data_kost.xlsx", () => {
 
   it("Matrix kosong menghasilkan array kosong", () => {
     expect(rankFromScoreMatrix([], {}, {}, {}, CODES)).toEqual([]);
+  });
+});
+
+describe("matchSubCriteriaScore & scoreKosWithSubCriteria — rubrik dinamis DB", () => {
+  it("Mengikuti skor SubCriteria yang diubah (mis. harga & jarak dibalik)", () => {
+    const customRubric = {
+      C1: [
+        { value: "<1000000", score: 20 },
+        { value: "<2000000", score: 40 },
+        { value: "<3000000", score: 60 },
+        { value: "<4000000", score: 80 },
+        { value: ">=4000000", score: 100 },
+      ],
+      C2: [
+        { value: "<=5", score: 20 },
+        { value: "6-7", score: 40 },
+        { value: "8-10", score: 60 },
+        { value: "11-13", score: 80 },
+        { value: ">=14", score: 100 },
+      ],
+      C3: [
+        { value: "0-1", score: 20 },
+        { value: "1-5", score: 40 },
+        { value: "5-10", score: 60 },
+        { value: "10-15", score: 80 },
+        { value: ">15", score: 100 },
+      ],
+      C4: [
+        { value: "<=6", score: 20 },
+        { value: "6-9", score: 40 },
+        { value: "9-12", score: 60 },
+        { value: "12-15", score: 80 },
+        { value: ">15", score: 100 },
+      ],
+      C5: [
+        { value: "null", score: 20 },
+        { value: "1-2", score: 40 },
+        { value: "2-3", score: 60 },
+        { value: "3-4", score: 80 },
+        { value: "4-5", score: 100 },
+      ],
+    };
+
+    const scores = scoreKosWithSubCriteria(
+      {
+        price: 1500000,
+        facilityCount: 8,
+        fasilitasLevel: 3,
+        distanceKm: 0.6,
+        area: 9,
+        rating: null,
+      },
+      customRubric
+    );
+
+    expect(scores).toEqual({ C1: 40, C2: 60, C3: 20, C4: 40, C5: 20 });
+    expect(matchSubCriteriaScore(1, customRubric.C3)).toBe(20);
+    expect(matchSubCriteriaScore(1.9, customRubric.C3)).toBe(40);
+    expect(matchSubCriteriaScore(4000000, customRubric.C1)).toBe(100);
+  });
+
+  it("Fallback ke scorer default bila sub-kriteria kosong", () => {
+    const scores = scoreKosWithSubCriteria(
+      {
+        price: 900000,
+        facilityCount: 8,
+        fasilitasLevel: 3,
+        distanceKm: 0.5,
+        area: 10,
+        rating: 4.5,
+      },
+      {}
+    );
+    expect(scores).toEqual({ C1: 100, C2: 60, C3: 100, C4: 60, C5: 100 });
   });
 });

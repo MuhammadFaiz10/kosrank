@@ -1,10 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { Trash2, Plus, ChevronDown, ChevronUp, Sliders } from "lucide-react";
+import { Trash2, Plus, ChevronDown, ChevronUp, Sliders, Pencil, Check, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { createSubCriteria, deleteSubCriteria } from "@/features/saw/actions";
+import { createSubCriteria, deleteSubCriteria, updateSubCriteria } from "@/features/saw/actions";
 
 interface SubCriteria {
   id: string;
@@ -34,12 +34,47 @@ export function CriteriaAccordion({ criteria }: CriteriaAccordionProps) {
     }
     return {};
   });
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editName, setEditName] = useState("");
+  const [editValue, setEditValue] = useState("");
+  const [editScore, setEditScore] = useState("");
+  const [isSaving, setIsSaving] = useState(false);
 
   const toggleSection = (id: string) => {
     setOpenSections((prev) => ({
       ...prev,
       [id]: !prev[id],
     }));
+  };
+
+  const startEdit = (sub: SubCriteria) => {
+    setEditingId(sub.id);
+    setEditName(sub.name);
+    setEditValue(sub.value);
+    setEditScore(String(sub.score));
+  };
+
+  const cancelEdit = () => {
+    setEditingId(null);
+    setEditName("");
+    setEditValue("");
+    setEditScore("");
+  };
+
+  const handleSaveEdit = async (id: string) => {
+    const parsedScore = parseInt(editScore, 10);
+    if (!editName.trim() || !editValue.trim() || Number.isNaN(parsedScore)) return;
+    setIsSaving(true);
+    try {
+      await updateSubCriteria(id, {
+        name: editName,
+        value: editValue,
+        score: parsedScore,
+      });
+      cancelEdit();
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   return (
@@ -97,26 +132,123 @@ export function CriteriaAccordion({ criteria }: CriteriaAccordionProps) {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-border">
-                      {c.subCriteria.map((sub) => (
-                        <tr key={sub.id} className="hover:bg-surface-muted/30 transition-colors">
-                          <td className="py-3 px-5 font-medium text-ink-900">{sub.name}</td>
-                          <td className="py-3 px-5 text-ink-500 font-mono">{sub.value}</td>
-                          <td className="py-3 px-5 text-center font-bold text-brand-700">{sub.score}</td>
-                          <td className="py-3 px-5 text-right">
-                            <button
-                              onClick={async () => {
-                                if (confirm(`Hapus sub kriteria "${sub.name}"?`)) {
-                                  await deleteSubCriteria(sub.id);
-                                }
-                              }}
-                              className="p-1 rounded-lg text-ink-500 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
-                              title="Hapus Sub Kriteria"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
-                          </td>
-                        </tr>
-                      ))}
+                      {c.subCriteria.map((sub) => {
+                        const isEditing = editingId === sub.id;
+                        return (
+                          <tr key={sub.id} className="hover:bg-surface-muted/30 transition-colors">
+                            {isEditing ? (
+                              <>
+                                <td className="py-2 px-5">
+                                  <Input
+                                    value={editName}
+                                    onChange={(e) => setEditName(e.target.value)}
+                                    onKeyDown={(e) => {
+                                      if (e.key === "Enter") {
+                                        e.preventDefault();
+                                        void handleSaveEdit(sub.id);
+                                      } else if (e.key === "Escape") {
+                                        cancelEdit();
+                                      }
+                                    }}
+                                    disabled={isSaving}
+                                    className="h-8 rounded-lg text-xs bg-white"
+                                    aria-label="Keterangan sub-kriteria"
+                                  />
+                                </td>
+                                <td className="py-2 px-5">
+                                  <Input
+                                    value={editValue}
+                                    onChange={(e) => setEditValue(e.target.value)}
+                                    onKeyDown={(e) => {
+                                      if (e.key === "Enter") {
+                                        e.preventDefault();
+                                        void handleSaveEdit(sub.id);
+                                      } else if (e.key === "Escape") {
+                                        cancelEdit();
+                                      }
+                                    }}
+                                    disabled={isSaving}
+                                    className="h-8 rounded-lg text-xs font-mono bg-white"
+                                    aria-label="Nilai atau range sub-kriteria"
+                                  />
+                                </td>
+                                <td className="py-2 px-5">
+                                  <Input
+                                    type="number"
+                                    min={0}
+                                    max={100}
+                                    value={editScore}
+                                    onChange={(e) => setEditScore(e.target.value)}
+                                    onKeyDown={(e) => {
+                                      if (e.key === "Enter") {
+                                        e.preventDefault();
+                                        void handleSaveEdit(sub.id);
+                                      } else if (e.key === "Escape") {
+                                        cancelEdit();
+                                      }
+                                    }}
+                                    disabled={isSaving}
+                                    className="h-8 rounded-lg text-xs text-center font-bold bg-white"
+                                    aria-label="Skor bobot sub-kriteria"
+                                  />
+                                </td>
+                                <td className="py-2 px-5 text-right">
+                                  <div className="inline-flex items-center justify-end gap-1">
+                                    <button
+                                      type="button"
+                                      disabled={isSaving}
+                                      onClick={() => void handleSaveEdit(sub.id)}
+                                      className="p-1 rounded-lg text-emerald-600 hover:bg-emerald-50 transition-colors cursor-pointer disabled:opacity-50"
+                                      title="Simpan Perubahan"
+                                    >
+                                      <Check className="w-3.5 h-3.5" />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      disabled={isSaving}
+                                      onClick={cancelEdit}
+                                      className="p-1 rounded-lg text-ink-500 hover:text-ink-900 hover:bg-surface-muted transition-colors cursor-pointer disabled:opacity-50"
+                                      title="Batal Edit"
+                                    >
+                                      <X className="w-3.5 h-3.5" />
+                                    </button>
+                                  </div>
+                                </td>
+                              </>
+                            ) : (
+                              <>
+                                <td className="py-3 px-5 font-medium text-ink-900">{sub.name}</td>
+                                <td className="py-3 px-5 text-ink-500 font-mono">{sub.value}</td>
+                                <td className="py-3 px-5 text-center font-bold text-brand-700">{sub.score}</td>
+                                <td className="py-3 px-5 text-right">
+                                  <div className="inline-flex items-center justify-end gap-1">
+                                    <button
+                                      type="button"
+                                      onClick={() => startEdit(sub)}
+                                      className="p-1 rounded-lg text-ink-500 hover:text-brand-700 hover:bg-brand-100 transition-colors cursor-pointer"
+                                      title="Edit Sub Kriteria"
+                                    >
+                                      <Pencil className="w-3.5 h-3.5" />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={async () => {
+                                        if (confirm(`Hapus sub kriteria "${sub.name}"?`)) {
+                                          await deleteSubCriteria(sub.id);
+                                        }
+                                      }}
+                                      className="p-1 rounded-lg text-ink-500 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+                                      title="Hapus Sub Kriteria"
+                                    >
+                                      <Trash2 className="w-3.5 h-3.5" />
+                                    </button>
+                                  </div>
+                                </td>
+                              </>
+                            )}
+                          </tr>
+                        );
+                      })}
                       {c.subCriteria.length === 0 && (
                         <tr>
                           <td colSpan={4} className="py-6 text-center text-ink-500 italic">

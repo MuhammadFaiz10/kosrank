@@ -102,6 +102,134 @@ export function getC5Score(rating: number | null | undefined): number {
   return 100;
 }
 
+// ─── Dynamic SubCriteria matcher (membaca rentang & skor dari tabel SubCriteria) ──
+
+export interface SubCriteriaRule {
+  value: string;
+  score: number;
+}
+
+type ParsedRule =
+  | { kind: "null"; score: number }
+  | { kind: "exact"; target: number; score: number }
+  | { kind: "lt"; bound: number; inclusive: boolean; score: number }
+  | { kind: "range"; min: number; max: number; score: number }
+  | { kind: "gt"; bound: number; inclusive: boolean; score: number };
+
+function parseSubCriteriaRule(rule: SubCriteriaRule): ParsedRule | null {
+  const raw = rule.value.trim();
+  const lower = raw.toLowerCase();
+  if (lower === "null" || lower === "not found" || lower === "-") {
+    return { kind: "null", score: rule.score };
+  }
+
+  const normalized = raw.replace(/\s+/g, "");
+  const ltMatch = normalized.match(/^(<=|<)(-?\d+(?:\.\d+)?)$/);
+  if (ltMatch) {
+    return { kind: "lt", bound: parseFloat(ltMatch[2]), inclusive: ltMatch[1] === "<=", score: rule.score };
+  }
+
+  const gtMatch = normalized.match(/^(>=|>)(-?\d+(?:\.\d+)?)$/);
+  if (gtMatch) {
+    return { kind: "gt", bound: parseFloat(gtMatch[2]), inclusive: gtMatch[1] === ">=", score: rule.score };
+  }
+
+  const rangeMatch = normalized.match(/^(-?\d+(?:\.\d+)?)-(-?\d+(?:\.\d+)?)$/);
+  if (rangeMatch) {
+    const a = parseFloat(rangeMatch[1]);
+    const b = parseFloat(rangeMatch[2]);
+    return { kind: "range", min: Math.min(a, b), max: Math.max(a, b), score: rule.score };
+  }
+
+  const exactMatch = normalized.match(/^(-?\d+(?:\.\d+)?)$/);
+  if (exactMatch) {
+    return { kind: "exact", target: parseFloat(exactMatch[1]), score: rule.score };
+  }
+
+  return null;
+}
+
+/**
+ * Mencocokkan nilai mentah terhadap daftar SubCriteria dari DB.
+ * Mengembalikan null bila tidak ada aturan yang cocok (caller dapat fallback ke scorer default).
+ */
+export function matchSubCriteriaScore(
+  rawValue: number | null | undefined,
+  rules: SubCriteriaRule[]
+): number | null {
+  if (rules.length === 0) return null;
+
+  const parsed = rules
+    .map(parseSubCriteriaRule)
+    .filter((r): r is ParsedRule => r !== null);
+
+  if (rawValue == null) {
+    const nullRule = parsed.find((r) => r.kind === "null");
+    return nullRule ? nullRule.score : null;
+  }
+
+  const exact = parsed.find((r) => r.kind === "exact" && rawValue === r.target);
+  if (exact) return exact.score;
+
+  // Evaluasi aturan berbatas atas (<, <=, A-B) dari batas atas terkecil agar titik batas
+  // seperti "0-1" vs "1-5" pada nilai 1 konsisten memilih rentang bawah lebih dulu.
+  const bounded = parsed
+    .filter((r): r is Extract<ParsedRule, { kind: "lt" | "range" }> => r.kind === "lt" || r.kind === "range")
+    .sort((a, b) => {
+      const aMax = a.kind === "lt" ? a.bound : a.max;
+      const bMax = b.kind === "lt" ? b.bound : b.max;
+      return aMax - bMax;
+    });
+
+  for (const r of bounded) {
+    if (r.kind === "lt") {
+      if (r.inclusive ? rawValue <= r.bound : rawValue < r.bound) return r.score;
+    } else if (rawValue >= r.min && rawValue <= r.max) {
+      return r.score;
+    }
+  }
+
+  // Evaluasi aturan berbatas bawah (>, >=) dari batas terbesar ke terkecil.
+  const openUpper = parsed
+    .filter((r): r is Extract<ParsedRule, { kind: "gt" }> => r.kind === "gt")
+    .sort((a, b) => b.bound - a.bound);
+
+  for (const r of openUpper) {
+    if (r.inclusive ? rawValue >= r.bound : rawValue > r.bound) return r.score;
+  }
+
+  return null;
+}
+
+export interface KosRawMetrics {
+  price: number;
+  facilityCount: number;
+  fasilitasLevel: number;
+  distanceKm: number;
+  area: number;
+  rating: number | null | undefined;
+}
+
+const REP_FACILITY_COUNT = [5, 7, 10, 13, 14] as const;
+
+export function scoreKosWithSubCriteria(
+  raw: KosRawMetrics,
+  subCriteriaByCode: Record<string, SubCriteriaRule[]>
+): Record<"C1" | "C2" | "C3" | "C4" | "C5", number> {
+  const effectiveFacCount =
+    raw.facilityCount > 0
+      ? raw.facilityCount
+      : REP_FACILITY_COUNT[Math.min(5, Math.max(1, raw.fasilitasLevel)) - 1];
+
+  return {
+    C1: matchSubCriteriaScore(raw.price, subCriteriaByCode["C1"] ?? []) ?? getC1Score(raw.price),
+    C2: matchSubCriteriaScore(effectiveFacCount, subCriteriaByCode["C2"] ?? []) ?? getC2Score(raw.fasilitasLevel),
+    C3: matchSubCriteriaScore(raw.distanceKm, subCriteriaByCode["C3"] ?? []) ?? getC3Score(raw.distanceKm),
+    C4: matchSubCriteriaScore(raw.area, subCriteriaByCode["C4"] ?? []) ?? getC4Score(raw.area),
+    C5: matchSubCriteriaScore(raw.rating, subCriteriaByCode["C5"] ?? []) ?? getC5Score(raw.rating),
+  };
+}
+
 /**
  * Pembulatan desimal half-up 2 angka (agar 0.845 -> 0.85 seperti Excel,
  * bukan 0.84 akibat representasi biner float).

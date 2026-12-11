@@ -3,10 +3,11 @@ import {
   calculateDistance,
   facilityLevelFromCount,
   rankFromScoreMatrix,
+  scoreKosWithSubCriteria,
+  type SubCriteriaRule,
   UBSI_MARGONDA_COORDS,
 } from "@/features/saw/scorers";
 import {
-  buildDecisionX,
   parseRoomSize,
   validateBobotTotal,
 } from "./mapping";
@@ -37,28 +38,37 @@ function computeRowsForKos(
     fasilitasLevel: number | null; fasilitasTeks: string | null;
     facilities: unknown[]; ratingKecocokan: Array<{ criteriaCode: string; nilai: number }>;
   },
-  criteriaList: Array<{ code: string }>
+  criteriaList: Array<{ code: string }>,
+  subCriteriaByCode: Record<string, SubCriteriaRule[]>
 ): Array<{ kosId: string; criteriaCode: string; nilai: number }> {
   const teksCount = kos.fasilitasTeks
     ? kos.fasilitasTeks.split(";").filter((s) => s.trim()).length
     : 0;
-  const level = kos.fasilitasLevel ?? facilityLevelFromCount(teksCount || kos.facilities.length);
+  const facilityCount = teksCount || kos.facilities.length;
+  const level = kos.fasilitasLevel ?? facilityLevelFromCount(facilityCount);
   const jarakKm =
     kos.jarakKm ??
     calculateDistance(kos.latitude, kos.longitude, UBSI_MARGONDA_COORDS.lat, UBSI_MARGONDA_COORDS.lng) / 1000;
 
-  const x = buildDecisionX({
-    harga: kos.price,
-    fasilitasLevel: level,
-    jarakKm,
-    luas: luasOf(kos.roomSize, kos.panjangM, kos.lebarM),
-    rating: kos.rating,
-  });
+  const x = scoreKosWithSubCriteria(
+    {
+      price: kos.price,
+      facilityCount,
+      fasilitasLevel: level,
+      distanceKm: jarakKm,
+      area: luasOf(kos.roomSize, kos.panjangM, kos.lebarM),
+      rating: kos.rating,
+    },
+    subCriteriaByCode
+  );
 
   return criteriaList.map((c) => ({
     kosId: kos.id,
     criteriaCode: c.code,
-    nilai: c.code in x ? x[c.code] : kos.ratingKecocokan.find((r) => r.criteriaCode === c.code)?.nilai ?? 20,
+    nilai:
+      c.code in x
+        ? x[c.code as keyof typeof x]
+        : kos.ratingKecocokan.find((r) => r.criteriaCode === c.code)?.nilai ?? 20,
   }));
 }
 
@@ -69,10 +79,19 @@ export async function syncRatingKecocokan(kosId: string): Promise<void> {
   });
   if (!kos) return;
 
-  const criteriaList = await prisma.criteria.findMany({ orderBy: { code: "asc" } });
+  const criteriaList = await prisma.criteria.findMany({
+    include: { subCriteria: true },
+    orderBy: { code: "asc" },
+  });
+  const subCriteriaByCode: Record<string, SubCriteriaRule[]> = {};
+  for (const c of criteriaList) {
+    subCriteriaByCode[c.code] = c.subCriteria.map((s) => ({ value: s.value, score: s.score }));
+  }
+
   const rows = computeRowsForKos(
     { ...kos, facilities: kos.facilities, ratingKecocokan: kos.ratingKecocokan },
-    criteriaList
+    criteriaList,
+    subCriteriaByCode
   );
 
   for (const row of rows) {
@@ -85,10 +104,18 @@ export async function syncRatingKecocokan(kosId: string): Promise<void> {
 }
 
 export async function syncAllRatingKecocokan(): Promise<number> {
-  const criteriaList = await prisma.criteria.findMany({ orderBy: { code: "asc" } });
+  const criteriaList = await prisma.criteria.findMany({
+    include: { subCriteria: true },
+    orderBy: { code: "asc" },
+  });
+  const subCriteriaByCode: Record<string, SubCriteriaRule[]> = {};
+  for (const c of criteriaList) {
+    subCriteriaByCode[c.code] = c.subCriteria.map((s) => ({ value: s.value, score: s.score }));
+  }
+
   const kosList = await prisma.kos.findMany({ include: { facilities: true, ratingKecocokan: true } });
 
-  const rows = kosList.flatMap((kos) => computeRowsForKos(kos, criteriaList));
+  const rows = kosList.flatMap((kos) => computeRowsForKos(kos, criteriaList, subCriteriaByCode));
 
   await prisma.ratingKecocokan.deleteMany();
   await prisma.ratingKecocokan.createMany({ data: rows });
@@ -121,29 +148,59 @@ export interface SpkRankingRow {
 }
 
 export async function getSpkRanking(tipeKos?: "PUTRA" | "PUTRI" | "CAMPUR"): Promise<SpkRankingRow[]> {
-  const criteria = await prisma.criteria.findMany({ orderBy: { code: "asc" } });
+  const criteria = await prisma.criteria.findMany({
+    include: { subCriteria: true },
+    orderBy: { code: "asc" },
+  });
   if (criteria.length === 0) return [];
 
   const kosList = await prisma.kos.findMany({
     where: { isActive: true, dipilih: true, ...(tipeKos ? { genderType: tipeKos } : {}) },
-    include: { ratingKecocokan: true },
+    include: { facilities: true, ratingKecocokan: true },
     orderBy: { kode: "asc" },
   });
 
   const codes = criteria.map((c) => c.code);
   const weights: Record<string, number> = {};
   const attributes: Record<string, "COST" | "BENEFIT"> = {};
+  const subCriteriaByCode: Record<string, SubCriteriaRule[]> = {};
   for (const c of criteria) {
     weights[c.code] = c.weight;
     attributes[c.code] = c.attribute;
+    subCriteriaByCode[c.code] = c.subCriteria.map((s) => ({ value: s.value, score: s.score }));
   }
 
   const ids = kosList.map((k) => k.id);
   const scoreMatrix: Record<string, Record<string, number>> = {};
   for (const k of kosList) {
+    const teksCount = k.fasilitasTeks
+      ? k.fasilitasTeks.split(";").filter((s) => s.trim()).length
+      : 0;
+    const facilityCount = teksCount || k.facilities.length;
+    const level = k.fasilitasLevel ?? facilityLevelFromCount(facilityCount);
+    const jarakKm =
+      k.jarakKm ??
+      calculateDistance(k.latitude, k.longitude, UBSI_MARGONDA_COORDS.lat, UBSI_MARGONDA_COORDS.lng) / 1000;
+
+    const baseScores = scoreKosWithSubCriteria(
+      {
+        price: k.price,
+        facilityCount,
+        fasilitasLevel: level,
+        distanceKm: jarakKm,
+        area: luasOf(k.roomSize, k.panjangM, k.lebarM),
+        rating: k.rating,
+      },
+      subCriteriaByCode
+    );
+
     scoreMatrix[k.id] = {};
     for (const c of codes) {
-      scoreMatrix[k.id][c] = k.ratingKecocokan.find((r) => r.criteriaCode === c)?.nilai ?? 0;
+      if (c in baseScores) {
+        scoreMatrix[k.id][c] = baseScores[c as keyof typeof baseScores];
+      } else {
+        scoreMatrix[k.id][c] = k.ratingKecocokan.find((r) => r.criteriaCode === c)?.nilai ?? 20;
+      }
     }
   }
 

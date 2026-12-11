@@ -1,4 +1,5 @@
 import { getSAWCalculationDetails } from "@/features/saw/engine";
+import { prisma } from "@/lib/prisma";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PrintButton } from "@/components/ui/PrintButton";
 import { Button } from "@/components/ui/button";
@@ -6,8 +7,16 @@ import { Trophy } from "lucide-react";
 import Link from "next/link";
 import { HasilAkhirTable } from "./HasilAkhirTable";
 
+export const dynamic = "force-dynamic";
+
 export default async function HasilAkhirPage() {
-  const { ranked } = await getSAWCalculationDetails();
+  const selectedKos = await prisma.kos.findMany({
+    where: { isActive: true, dipilih: true },
+    select: { id: true },
+  });
+  const { ranked } = await getSAWCalculationDetails(
+    selectedKos.length > 0 ? selectedKos.map((k) => k.id) : undefined
+  );
 
   if (ranked.length === 0) {
     return (

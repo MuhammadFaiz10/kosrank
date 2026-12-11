@@ -29,12 +29,16 @@ export default async function PerhitunganPage({
   const allKos = await prisma.kos.findMany({
     where: { isActive: true },
     orderBy: { name: "asc" },
-    select: { id: true, name: true, genderType: true, price: true },
+    select: { id: true, name: true, genderType: true, price: true, dipilih: true },
   });
+
+  const dbSelectedIds = allKos.filter((k) => k.dipilih).map((k) => k.id);
+  const effectiveSelectedIds =
+    selectedKosIds.length > 0 ? selectedKosIds : dbSelectedIds;
 
   // Run SAW calculation (filtered or all)
   const { criteriaList, scoreMatrix, normalMatrix, ranked } =
-    await getSAWCalculationDetails(selectedKosIds.length > 0 ? selectedKosIds : undefined);
+    await getSAWCalculationDetails(effectiveSelectedIds.length > 0 ? effectiveSelectedIds : undefined);
 
   if (allKos.length === 0) {
     return (
@@ -75,7 +79,7 @@ export default async function PerhitunganPage({
       {/* Kos Selector */}
       <KosSelector
         allKos={allKos}
-        selectedIds={selectedKosIds}
+        selectedIds={effectiveSelectedIds}
       />
 
       {/* SAW Calculation Result */}
