@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import {
   calculateDistance,
+  computeSAWMatrix,
   facilityLevelFromCount,
   getC1Score,
   getC2Score,
@@ -8,7 +9,6 @@ import {
   getC4Score,
   getC5Score,
   parseRoomArea,
-  rankFromScoreMatrix,
   SEEDED_KOS_SCORES,
   UBSI_MARGONDA_COORDS,
 } from "./scorers";
@@ -16,16 +16,35 @@ import {
 // Re-export API murni agar import lama tetap bekerja
 export * from "./scorers";
 
+export interface DynamicSAWCriteria {
+  code: string;
+  name: string;
+  weight: number;
+  attribute: "COST" | "BENEFIT";
+}
+
+export interface DynamicSAWRankedItem<TKos> {
+  kos: TKos;
+  score: number;
+  ranking: number;
+  distanceMeters: number;
+  rawScores: Record<string, number>;
+  normalizedScores: Record<string, number>;
+  weightedScores: Record<string, number>;
+}
+
 /**
- * Calculates dynamic SAW ranks based on custom coordinates.
- * Used for dynamic frontend personalization without database mutations.
+ * Menghitung ranking SAW dinamis beserta rincian transparansi (bobot, skor mentah,
+ * normalisasi, dan kontribusi terbobot) berdasarkan koordinat referensi.
  */
-export async function calculateDynamicSAW(customLat?: number, customLng?: number) {
+export async function calculateDynamicSAWDetails(customLat?: number, customLng?: number) {
   const targetLat = customLat ?? UBSI_MARGONDA_COORDS.lat;
   const targetLng = customLng ?? UBSI_MARGONDA_COORDS.lng;
 
   // 1. Get criteria
-  const criteriaList = await prisma.criteria.findMany();
+  const criteriaList = await prisma.criteria.findMany({
+    orderBy: { code: "asc" },
+  });
 
   // 2. Get active kos listings
   const kosList = await prisma.kos.findMany({
@@ -38,7 +57,21 @@ export async function calculateDynamicSAW(customLat?: number, customLng?: number
     },
   });
 
-  if (kosList.length === 0 || criteriaList.length === 0) return [];
+  const criteria: DynamicSAWCriteria[] = criteriaList.map((c) => ({
+    code: c.code,
+    name: c.name,
+    weight: c.weight,
+    attribute: c.attribute,
+  }));
+
+  if (kosList.length === 0 || criteriaList.length === 0) {
+    return {
+      reference: { lat: targetLat, lng: targetLng },
+      criteria,
+      extrema: {} as Record<string, { min: number; max: number }>,
+      ranked: [] as DynamicSAWRankedItem<(typeof kosList)[number]>[],
+    };
+  }
 
   // Map criteria weight lookup
   const weights: Record<string, number> = {};
@@ -70,8 +103,8 @@ export async function calculateDynamicSAW(customLat?: number, customLng?: number
   }
 
   // 4-5. Normalization + weighted sum (pure, shared math)
-  const criteriaCodes = ["C1", "C2", "C3", "C4", "C5"];
-  const scores = rankFromScoreMatrix(
+  const criteriaCodes = criteriaList.map((c) => c.code);
+  const { ranked: scoredList, normalMatrix, weightedMatrix, extrema } = computeSAWMatrix(
     kosList.map((k) => k.id),
     scoreMatrix,
     weights,
@@ -79,17 +112,48 @@ export async function calculateDynamicSAW(customLat?: number, customLng?: number
     criteriaCodes
   );
 
-  const scoreById = new Map(scores.map((s) => [s.id, s.score]));
-  const ranked = kosList.map((kos) => ({
+  const kosById = new Map(kosList.map((k) => [k.id, k]));
+  const ranked: DynamicSAWRankedItem<(typeof kosList)[number]>[] = [];
+
+  scoredList.forEach((entry, index) => {
+    const kos = kosById.get(entry.id);
+    if (!kos) return;
+
+    const normalizedRounded: Record<string, number> = {};
+    for (const code of criteriaCodes) {
+      normalizedRounded[code] = parseFloat((normalMatrix[kos.id]?.[code] ?? 0).toFixed(4));
+    }
+
+    ranked.push({
+      kos,
+      score: entry.score,
+      ranking: index + 1,
+      distanceMeters: Math.round(distances[kos.id]),
+      rawScores: scoreMatrix[kos.id],
+      normalizedScores: normalizedRounded,
+      weightedScores: weightedMatrix[kos.id] ?? {},
+    });
+  });
+
+  return {
+    reference: { lat: targetLat, lng: targetLng },
+    criteria,
+    extrema,
+    ranked,
+  };
+}
+
+/**
+ * Calculates dynamic SAW ranks based on custom coordinates.
+ * Used for dynamic frontend personalization without database mutations.
+ */
+export async function calculateDynamicSAW(customLat?: number, customLng?: number) {
+  const { ranked } = await calculateDynamicSAWDetails(customLat, customLng);
+  return ranked.map(({ kos, score, distanceMeters }) => ({
     kos,
-    score: scoreById.get(kos.id) ?? 0,
-    distanceMeters: Math.round(distances[kos.id]),
+    score,
+    distanceMeters,
   }));
-
-  // Sort by score descending
-  ranked.sort((a, b) => b.score - a.score);
-
-  return ranked;
 }
 
 /**

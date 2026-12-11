@@ -11,6 +11,7 @@ dan versioning mengikuti [Semantic Versioning](https://semver.org/lang/id/).
 
 ### Added
 
+- **Pemilih lokasi referensi & transparansi SAW di `/rekomendasi`**: user dapat memilih titik acuan lokasi melalui preset sekitar kampus UBSI Margonda, geolokasi perangkat, input koordinat manual, atau peta interaktif Leaflet, lalu menghitung ulang peringkat melalui `GET /api/kos/recommendations?lat=&lng=` (validasi zod, mengembalikan metadata kriteria, extrema, skor mentah, normalisasi, dan kontribusi terbobot). UI menampilkan rincian bobot kriteria, rumus normalisasi, tabel matriks (tab kontribusi terbobot, skor rubrik, dan normalisasi), rincian rumus per kos, serta state loading, empty, dan error.
 - **Registrasi pengguna**: halaman `/auth/register` + `POST /api/auth/register` (bcrypt, validasi, auto-login setelah daftar, link silang dengan login).
 - **Lupa & reset password**: `POST /api/auth/forgot-password` (token acak, disimpan sebagai hash SHA-256, kedaluwarsa 1 jam), `POST /api/auth/reset-password` (token sekali pakai), halaman `/auth/forgot-password` dan `/auth/reset-password`, kolom `resetToken`/`resetTokenExpiry` di model `User`.
 - **Dashboard USER** `/dashboard`: riwayat pengajuan sewa (kos, durasi, tanggal mulai, estimasi biaya), badge status, kartu statistik, empty state dengan CTA.

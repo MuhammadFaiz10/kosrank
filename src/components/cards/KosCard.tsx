@@ -19,6 +19,7 @@ interface KosCardProps {
     images?: { url: string }[];
   };
   distanceMeters?: number;
+  distanceReferenceLabel?: string;
   dynamicScore?: number;
 }
 
@@ -28,7 +29,12 @@ const GENDER_LABEL: Record<string, string> = {
   CAMPUR: "Campur",
 };
 
-export function KosCard({ kos, distanceMeters, dynamicScore }: KosCardProps) {
+export function KosCard({
+  kos,
+  distanceMeters,
+  distanceReferenceLabel = "UBSI",
+  dynamicScore,
+}: KosCardProps) {
   const imageUrl = kos.image || (kos.images && kos.images[0]?.url);
   const area = kos.address.split(",")[0].trim();
   const score = dynamicScore ?? kos.finalScore;
@@ -89,7 +95,7 @@ export function KosCard({ kos, distanceMeters, dynamicScore }: KosCardProps) {
                 <span className="font-semibold text-ink">{kos.rating.toFixed(1)}</span>
               </span>
             )}
-            {distanceLabel && <span>{distanceLabel} dari UBSI</span>}
+            {distanceLabel && <span>{distanceLabel} dari {distanceReferenceLabel}</span>}
           </div>
 
           <div className="flex items-end justify-between gap-2 mt-auto pt-3.5 border-t border-hairline">

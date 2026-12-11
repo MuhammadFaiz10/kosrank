@@ -110,30 +110,43 @@ export function roundHalfUp2(n: number): number {
   return Math.round(n * 100 + 1e-9) / 100;
 }
 
+export interface SAWMatrixResult {
+  ranked: { id: string; score: number }[];
+  normalMatrix: Record<string, Record<string, number>>;
+  weightedMatrix: Record<string, Record<string, number>>;
+  extrema: Record<string, { min: number; max: number }>;
+}
+
 /**
- * Pure SAW math — normalization + weighted sum + descending sort.
+ * Pure SAW math — normalization + weighted sum + descending sort + full breakdown.
  * Cost: r = min(x) / x · Benefit: r = x / max(x).
  * Tie-break stabil mengikuti urutan input (mis. kode alternatif).
  */
-export function rankFromScoreMatrix(
+export function computeSAWMatrix(
   kosIds: string[],
   scoreMatrix: Record<string, Record<string, number>>,
   weights: Record<string, number>,
   attributes: Record<string, "COST" | "BENEFIT">,
   criteriaCodes: string[]
-): { id: string; score: number }[] {
-  if (kosIds.length === 0) return [];
+): SAWMatrixResult {
+  if (kosIds.length === 0) {
+    return { ranked: [], normalMatrix: {}, weightedMatrix: {}, extrema: {} };
+  }
 
   const normalMatrix: Record<string, Record<string, number>> = {};
+  const weightedMatrix: Record<string, Record<string, number>> = {};
+  const extrema: Record<string, { min: number; max: number }> = {};
 
   for (const code of criteriaCodes) {
-    const values = kosIds.map((id) => scoreMatrix[id][code] || 0);
-    const maxVal = Math.max(...values);
-    const minVal = Math.min(...values.filter((v) => v > 0));
+    const values = kosIds.map((id) => scoreMatrix[id]?.[code] || 0);
+    const positiveValues = values.filter((v) => v > 0);
+    const maxVal = values.length > 0 ? Math.max(...values) : 0;
+    const minVal = positiveValues.length > 0 ? Math.min(...positiveValues) : 0;
+    extrema[code] = { min: minVal, max: maxVal };
 
     for (const id of kosIds) {
       if (!normalMatrix[id]) normalMatrix[id] = {};
-      const xij = scoreMatrix[id][code] || 0;
+      const xij = scoreMatrix[id]?.[code] || 0;
       const attr = attributes[code] || "BENEFIT";
 
       if (attr === "BENEFIT") {
@@ -146,13 +159,33 @@ export function rankFromScoreMatrix(
     }
   }
 
-  return kosIds
+  const ranked = kosIds
     .map((id) => {
       let score = 0;
+      weightedMatrix[id] = {};
       for (const code of criteriaCodes) {
-        score += (weights[code] || 0) * (normalMatrix[id][code] || 0);
+        const contribution = (weights[code] || 0) * (normalMatrix[id][code] || 0);
+        weightedMatrix[id][code] = parseFloat(contribution.toFixed(4));
+        score += contribution;
       }
       return { id, score: parseFloat(score.toFixed(4)) };
     })
     .sort((a, b) => b.score - a.score);
+
+  return { ranked, normalMatrix, weightedMatrix, extrema };
+}
+
+/**
+ * Pure SAW math — normalization + weighted sum + descending sort.
+ * Cost: r = min(x) / x · Benefit: r = x / max(x).
+ * Tie-break stabil mengikuti urutan input (mis. kode alternatif).
+ */
+export function rankFromScoreMatrix(
+  kosIds: string[],
+  scoreMatrix: Record<string, Record<string, number>>,
+  weights: Record<string, number>,
+  attributes: Record<string, "COST" | "BENEFIT">,
+  criteriaCodes: string[]
+): { id: string; score: number }[] {
+  return computeSAWMatrix(kosIds, scoreMatrix, weights, attributes, criteriaCodes).ranked;
 }

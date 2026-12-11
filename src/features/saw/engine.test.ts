@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   SEEDED_KOS_SCORES,
+  computeSAWMatrix,
   rankFromScoreMatrix,
   roundHalfUp2,
   facilityLevelFromCount,
@@ -103,5 +104,17 @@ describe("rankFromScoreMatrix — oracle data_kost.xlsx", () => {
 
   it("Matrix kosong menghasilkan array kosong", () => {
     expect(rankFromScoreMatrix([], {}, {}, {}, CODES)).toEqual([]);
+  });
+
+  it("computeSAWMatrix mengembalikan normalisasi, kontribusi terbobot, dan extrema yang konsisten", () => {
+    const result = computeSAWMatrix(ids, matrix, WEIGHTS, ATTRIBUTES, CODES);
+    expect(result.ranked).toEqual(ranked);
+    expect(result.extrema.C1).toEqual({ min: 60, max: 80 });
+    expect(result.extrema.C3).toEqual({ min: 40, max: 100 });
+    expect(result.extrema.C5).toEqual({ min: 20, max: 100 });
+
+    const topId = result.ranked[0].id;
+    const sumWeighted = CODES.reduce((acc, code) => acc + result.weightedMatrix[topId][code], 0);
+    expect(sumWeighted).toBeCloseTo(result.ranked[0].score, 3);
   });
 });

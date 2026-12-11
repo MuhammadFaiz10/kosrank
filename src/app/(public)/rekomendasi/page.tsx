@@ -1,74 +1,68 @@
-import { calculateDynamicSAW } from "@/features/saw/engine";
-import { KosCard } from "@/components/cards/KosCard";
-import { Reveal } from "@/components/Reveal";
-import Link from "next/link";
-import { ArrowUpRight, Compass } from "lucide-react";
+import { calculateDynamicSAWDetails } from "@/features/saw/engine";
+import { RekomendasiClient, type RecommendationsPayload } from "./RekomendasiClient";
 
 export const metadata = {
-  title: "Rekomendasi Untukmu | PilKos",
+  title: "Rekomendasi Untukmu | KosRank",
   description:
-    "Pilihan kos paling cocok di sekitar UBSI Margonda, diurutkan otomatis dari harga, fasilitas, jarak kampus, ukuran kamar, dan rating.",
+    "Pilihan kos paling cocok di sekitar titik acuan lokasi pilihanmu, dihitung otomatis dengan metode SPK SAW dari harga, fasilitas, jarak, ukuran kamar, dan rating.",
 };
 
-export default async function RekomendasiPage() {
-  const recommendations = await calculateDynamicSAW();
-  const top = recommendations.slice(0, 12);
+interface RekomendasiSearchParams {
+  lat?: string;
+  lng?: string;
+}
 
-  return (
-    <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-14 py-10 lg:py-14 text-left text-ink">
-      <p className="text-xs uppercase tracking-[0.12em] text-muted font-medium">Untukmu</p>
-      <h1 className="font-display font-medium text-[30px] md:text-[38px] leading-[1.15] tracking-[-0.02em] text-ink mt-2">
-        Rekomendasi Untukmu
-      </h1>
-      <p className="text-[13.5px] text-body mt-2 max-w-3xl leading-relaxed">
-        Kos yang paling cocok di sekitar UBSI Margonda, diurutkan otomatis dengan mempertimbangkan harga,
-        fasilitas, jarak kampus, ukuran kamar, dan rating. Persentase kecocokan menunjukkan sejauh mana satu
-        kos unggul dibanding kos lain di katalog.
-      </p>
+function parseCoord(raw: string | undefined, min: number, max: number): number | undefined {
+  if (!raw) return undefined;
+  const num = Number(raw);
+  if (!Number.isFinite(num) || num < min || num > max) return undefined;
+  return num;
+}
 
-      {top.length > 0 ? (
-        <Reveal className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-7 mt-8">
-          {top.map((item) => (
-            <KosCard
-              key={item.kos.id}
-              kos={{
-                id: item.kos.id,
-                name: item.kos.name,
-                slug: item.kos.slug,
-                price: item.kos.price,
-                roomSize: item.kos.roomSize,
-                address: item.kos.address,
-                genderType: item.kos.genderType,
-                campus: item.kos.campus,
-                rating: item.kos.rating,
-                image: item.kos.images[0]?.url || null,
-              }}
-              dynamicScore={item.score}
-              distanceMeters={item.distanceMeters}
-            />
-          ))}
-        </Reveal>
-      ) : (
-        <div className="flex flex-col items-center justify-center py-20 bg-surface border border-hairline text-body mt-8">
-          <Compass className="w-12 h-12 mb-3 opacity-30" aria-hidden="true" />
-          <p className="font-display font-semibold text-[14px] text-ink">Rekomendasi belum tersedia</p>
-          <p className="text-xs mt-0.5">Katalog masih kosong. Coba jelajahi daftar kos terlebih dahulu.</p>
-        </div>
-      )}
+export default async function RekomendasiPage({
+  searchParams,
+}: {
+  searchParams: Promise<RekomendasiSearchParams>;
+}) {
+  const params = await searchParams;
+  const parsedLat = parseCoord(params.lat, -90, 90);
+  const parsedLng = parseCoord(params.lng, -180, 180);
 
-      <div className="mt-8 bg-white border border-hairline p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <p className="text-[13px] text-body leading-relaxed max-w-xl">
-          Ingin urutan yang benar-benar sesuai selera? Atur <span className="font-semibold text-ink">Prioritas
-          Kamu</span> di halaman Cari Kos, misalnya utamakan harga hemat atau dekat kampus.
-        </p>
-        <Link
-          href="/explore"
-          className="inline-flex items-center gap-1.5 h-10 px-5 bg-skycta hover:bg-skyctahover text-ink text-[13px] font-semibold transition-colors flex-shrink-0"
-        >
-          Atur Prioritas Kamu
-          <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
-        </Link>
-      </div>
-    </div>
+  const hasValidPair = parsedLat !== undefined && parsedLng !== undefined;
+  const result = await calculateDynamicSAWDetails(
+    hasValidPair ? parsedLat : undefined,
+    hasValidPair ? parsedLng : undefined
   );
+
+  const initialData: RecommendationsPayload = {
+    reference: result.reference,
+    criteria: result.criteria,
+    extrema: result.extrema,
+    data: result.ranked.map((item) => ({
+      id: item.kos.id,
+      name: item.kos.name,
+      slug: item.kos.slug,
+      price: item.kos.price,
+      roomSize: item.kos.roomSize,
+      address: item.kos.address,
+      campus: item.kos.campus,
+      genderType: item.kos.genderType,
+      transit: item.kos.transit,
+      rating: item.kos.rating,
+      facilityCount: item.kos.facilities.length,
+      latitude: item.kos.latitude,
+      longitude: item.kos.longitude,
+      score: item.score,
+      ranking: item.ranking,
+      distanceMeters: item.distanceMeters,
+      image: item.kos.images[0]?.url || null,
+      saw: {
+        rawScores: item.rawScores,
+        normalizedScores: item.normalizedScores,
+        weightedScores: item.weightedScores,
+      },
+    })),
+  };
+
+  return <RekomendasiClient initialData={initialData} />;
 }
