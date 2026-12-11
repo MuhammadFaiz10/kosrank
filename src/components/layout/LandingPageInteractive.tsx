@@ -253,9 +253,6 @@ export default function LandingPageInteractive({
               </div>
             </div>
             <div className="lg:col-span-7 space-y-6">
-              <p className="text-xs uppercase tracking-[0.12em] text-muted font-medium">
-                Rekomendasi yang bisa dijelaskan
-              </p>
               <h2 className="text-3xl sm:text-4xl lg:text-[2.65rem] font-medium leading-[1.18] tracking-[-0.02em] text-ink">
                 Urutan kos dihitung dari bobot yang kamu pilih sendiri.
               </h2>
@@ -267,10 +264,9 @@ export default function LandingPageInteractive({
               <div className="pt-2">
                 <Link
                   href="/rekomendasi"
-                  className="inline-flex items-center gap-3 px-6 py-3.5 border border-ink text-ink text-[13.5px] font-medium hover:bg-ink hover:text-white transition-colors"
+                  className="inline-flex items-center px-6 py-3.5 border border-ink text-ink text-[13.5px] font-medium hover:bg-ink hover:text-white transition-colors"
                 >
-                  <span>Lihat Rekomendasi</span>
-                  <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                  Lihat Rekomendasi
                 </Link>
               </div>
             </div>
@@ -306,19 +302,15 @@ export default function LandingPageInteractive({
         <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-14">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-6 mb-12">
             <div>
-              <p className="text-xs uppercase tracking-[0.12em] text-muted font-medium">
-                Urutan Teratas
-              </p>
-              <h2 className="text-3xl sm:text-4xl lg:text-[2.5rem] font-medium tracking-[-0.02em] text-ink mt-2">
+              <h2 className="text-3xl sm:text-4xl lg:text-[2.5rem] font-medium tracking-[-0.02em] text-ink">
                 Pilihan Kos Teratas
               </h2>
             </div>
             <Link
               href="/explore"
-              className="inline-flex items-center gap-3 px-6 py-3.5 border border-ink text-ink text-[13.5px] font-medium hover:bg-ink hover:text-white transition-colors self-start sm:self-auto"
+              className="inline-flex items-center px-6 py-3.5 border border-ink text-ink text-[13.5px] font-medium hover:bg-ink hover:text-white transition-colors self-start sm:self-auto"
             >
-              <span>Lihat Semua Kos</span>
-              <ArrowRight className="w-4 h-4" aria-hidden="true" />
+              Lihat Semua Kos
             </Link>
           </div>
 
@@ -356,30 +348,63 @@ export default function LandingPageInteractive({
         </div>
       </section>
 
-      {/* Tiga pilar */}
+      {/* Tiga pilar: layout asimetris 5/7 (1 blok utama + 2 baris fitur) */}
       <section className="py-20 lg:py-28 bg-white border-b border-hairline">
         <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-14">
-          <div className="mb-12">
-            <p className="text-xs uppercase tracking-[0.12em] text-muted font-medium">
-              Kenapa PilKos
-            </p>
-            <h2 className="text-3xl sm:text-4xl lg:text-[2.5rem] font-medium tracking-[-0.02em] text-ink mt-2">
-              Yang Kami Kerjakan
-            </h2>
-          </div>
+          <div className="grid lg:grid-cols-12 gap-10 lg:gap-16 items-start">
+            <div className="lg:col-span-5 space-y-5">
+              <h2 className="text-3xl sm:text-4xl lg:text-[2.5rem] font-medium tracking-[-0.02em] text-ink">
+                Yang Kami Kerjakan
+              </h2>
+              <p className="text-[15px] text-body leading-[1.7]">
+                Dari pendataan kos sekitar kampus sampai pengajuan sewa, setiap tahap dibuat ringkas
+                agar kamu bisa membandingkan pilihan tanpa menebak-nebak.
+              </p>
+              <div className="pt-1">
+                <Link
+                  href="/rekomendasi"
+                  className="inline-block text-[13.5px] font-medium text-skytext underline underline-offset-4 hover:text-ink transition-colors"
+                >
+                  Atur bobot prioritas SAW
+                </Link>
+              </div>
+            </div>
 
-          <div className="grid md:grid-cols-3 gap-7">
-            {PILLARS.map((p, i) => (
-              <Reveal key={p.title} delay={i * 0.08} y={20}>
-                <div className="p-8 border border-hairline bg-white space-y-5 h-full">
-                  <div className="w-11 h-11 bg-surface flex items-center justify-center text-ink">
-                    <p.icon className="w-5 h-5" aria-hidden="true" />
-                  </div>
-                  <h3 className="font-semibold text-xl text-ink">{p.title}</h3>
-                  <p className="text-sm text-body leading-relaxed">{p.detail}</p>
-                </div>
-              </Reveal>
-            ))}
+            <div className="lg:col-span-7 space-y-6">
+              {(() => {
+                const UtamaIcon = PILLARS[0].icon;
+                return (
+                  <Reveal delay={0} y={18}>
+                    <div className="p-7 sm:p-8 border border-hairline bg-surface space-y-4">
+                      <div className="flex items-center justify-between gap-4">
+                        <div className="flex items-center gap-3">
+                          <UtamaIcon className="w-5 h-5 text-ink shrink-0" aria-hidden="true" />
+                          <h3 className="font-semibold text-xl text-ink">{PILLARS[0].title}</h3>
+                        </div>
+                        <span className="text-xs font-medium text-body shrink-0">
+                          {totalKos} kos terdata
+                        </span>
+                      </div>
+                      <p className="text-[15px] text-body leading-relaxed">{PILLARS[0].detail}</p>
+                    </div>
+                  </Reveal>
+                );
+              })()}
+
+              <div className="divide-y divide-hairline border-y border-hairline bg-white">
+                {PILLARS.slice(1).map((p, i) => (
+                  <Reveal key={p.title} delay={(i + 1) * 0.08} y={16}>
+                    <div className="py-6 flex items-start gap-4">
+                      <p.icon className="w-5 h-5 text-ink shrink-0 mt-1" aria-hidden="true" />
+                      <div className="space-y-1.5">
+                        <h3 className="font-semibold text-lg text-ink">{p.title}</h3>
+                        <p className="text-sm text-body leading-relaxed">{p.detail}</p>
+                      </div>
+                    </div>
+                  </Reveal>
+                ))}
+              </div>
+            </div>
           </div>
         </div>
       </section>
@@ -389,8 +414,7 @@ export default function LandingPageInteractive({
         <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-14">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-6 mb-8">
             <div>
-              <p className="text-xs uppercase tracking-[0.12em] text-muted font-medium">Katalog</p>
-              <h2 className="text-3xl sm:text-4xl lg:text-[2.5rem] font-medium tracking-[-0.02em] text-ink mt-2">
+              <h2 className="text-3xl sm:text-4xl lg:text-[2.5rem] font-medium tracking-[-0.02em] text-ink">
                 Kos di Sekitar Kampus
               </h2>
               {query.trim() && (
@@ -462,9 +486,6 @@ export default function LandingPageInteractive({
         <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-14">
           <div className="grid lg:grid-cols-12 gap-12 items-start">
             <div className="lg:col-span-5 lg:sticky lg:top-28 space-y-5">
-              <p className="text-xs uppercase tracking-[0.12em] text-muted font-medium">
-                Sekitar Kampus
-              </p>
               <h2 className="text-3xl sm:text-4xl font-medium tracking-[-0.02em] text-ink">
                 Kos terdekat dalam sekali pandang
               </h2>
@@ -476,10 +497,7 @@ export default function LandingPageInteractive({
             </div>
 
             <div className="lg:col-span-7">
-              <p className="text-xs uppercase tracking-[0.12em] text-muted font-medium">
-                FAQ Mahasiswa
-              </p>
-              <h2 className="text-3xl sm:text-4xl font-medium tracking-[-0.02em] text-ink mt-2">
+              <h2 className="text-3xl sm:text-4xl font-medium tracking-[-0.02em] text-ink">
                 Pertanyaan yang sering ditanya
               </h2>
 
@@ -498,7 +516,7 @@ export default function LandingPageInteractive({
                         </span>
                         <motion.span
                           animate={{ rotate: open ? 45 : 0 }}
-                          transition={{ duration: 0.2 }}
+                          transition={{ duration: reduce ? 0 : 0.2 }}
                           className="text-xl text-ink shrink-0"
                           aria-hidden="true"
                         >
@@ -509,10 +527,10 @@ export default function LandingPageInteractive({
                         {open && (
                           <motion.div
                             key="isi"
-                            initial={{ height: 0, opacity: 0 }}
+                            initial={reduce ? false : { height: 0, opacity: 0 }}
                             animate={{ height: "auto", opacity: 1 }}
-                            exit={{ height: 0, opacity: 0 }}
-                            transition={{ duration: 0.28, ease: "easeOut" }}
+                            exit={reduce ? undefined : { height: 0, opacity: 0 }}
+                            transition={{ duration: reduce ? 0 : 0.28, ease: "easeOut" }}
                             className="overflow-hidden"
                           >
                             <p className="pt-3 text-sm text-body leading-relaxed">{item.a}</p>
@@ -528,24 +546,9 @@ export default function LandingPageInteractive({
         </div>
       </section>
 
-      {/* Banner gelap + metrik real */}
+      {/* Banner gelap CTA */}
       <section className="py-20 lg:py-28 bg-surface/60">
-        <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-14 space-y-12">
-          <div className="grid grid-cols-2 lg:grid-cols-3 gap-5">
-            <div className="p-6 border border-hairline bg-white">
-              <div className="font-semibold text-2xl text-ink">{totalKos}</div>
-              <div className="text-xs sm:text-sm text-body mt-1">Kos Terdata</div>
-            </div>
-            <div className="p-6 border border-hairline bg-white">
-              <div className="font-semibold text-2xl text-ink">{criteriaCount || 5}</div>
-              <div className="text-xs sm:text-sm text-body mt-1">Kriteria Penilaian</div>
-            </div>
-            <div className="p-6 border border-hairline bg-white">
-              <div className="font-semibold text-2xl text-ink">{initialKos.length}</div>
-              <div className="text-xs sm:text-sm text-body mt-1">Kos Dinilai dan Diurutkan</div>
-            </div>
-          </div>
-
+        <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-14">
           <div className="bg-dark text-white p-8 sm:p-12 grid lg:grid-cols-12 gap-8 items-center">
             <div className="lg:col-span-6 space-y-6">
               <h3 className="text-2xl sm:text-3xl lg:text-4xl font-medium leading-tight">
