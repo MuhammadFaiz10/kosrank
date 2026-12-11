@@ -127,7 +127,7 @@ export function Navbar({ totalKos }: NavbarProps) {
                         <Link
                           href={dashboardLink}
                           onClick={() => setDropOpen(false)}
-                          className="flex items-center gap-2 px-3 py-2 text-[13px] hover:bg-surface hover:text-skycta transition-colors"
+                          className="flex items-center gap-2 px-3 py-2 text-[13px] hover:bg-surface hover:text-skytext transition-colors"
                         >
                           <LayoutDashboard className="w-4 h-4 text-ink/70" aria-hidden="true" />
                           <span>Dashboard</span>
@@ -136,7 +136,7 @@ export function Navbar({ totalKos }: NavbarProps) {
                         <Link
                           href="/profile"
                           onClick={() => setDropOpen(false)}
-                          className="flex items-center gap-2 px-3 py-2 text-[13px] hover:bg-surface hover:text-skycta transition-colors"
+                          className="flex items-center gap-2 px-3 py-2 text-[13px] hover:bg-surface hover:text-skytext transition-colors"
                         >
                           <User className="w-4 h-4 text-ink/70" aria-hidden="true" />
                           <span>Profil Saya</span>
@@ -216,7 +216,7 @@ export function Navbar({ totalKos }: NavbarProps) {
                     key={link.href}
                     href={link.href}
                     aria-current={isActive(link.href) ? "page" : undefined}
-                    className={`hover:text-skycta transition-colors ${isActive(link.href) ? "text-skycta" : ""}`}
+                    className={`hover:text-skytext transition-colors ${isActive(link.href) ? "text-skytext" : ""}`}
                     onClick={() => setOpen(false)}
                   >
                     {link.label}

@@ -539,7 +539,7 @@ function FilterGroup({
         aria-expanded={open}
         className="w-full flex items-center justify-between py-3.5 text-left cursor-pointer group"
       >
-        <span className="text-[11px] font-bold uppercase tracking-[0.1em] text-ink group-hover:text-skycta transition-colors">
+        <span className="text-[11px] font-bold uppercase tracking-[0.1em] text-ink group-hover:text-skytext transition-colors">
           {title}
         </span>
         <motion.span animate={{ rotate: open ? 180 : 0 }} transition={{ duration: 0.2 }} className="text-body">

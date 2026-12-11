@@ -106,7 +106,7 @@ export function Footer() {
           </div>
         </div>
 
-        <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-neutral-500">
+        <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-neutral-400">
           <p>© 2026 PilKos. Platform pencari kos mahasiswa sekitar UBSI Margonda, Depok, Jawa Barat.</p>
           <button
             onClick={scrollToTop}

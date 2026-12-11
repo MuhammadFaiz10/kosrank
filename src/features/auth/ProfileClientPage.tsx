@@ -208,7 +208,7 @@ export default function ProfileClientPage({ user }: ProfileClientPageProps) {
                 {user.role === "ADMIN" && (
                   <div className="flex justify-between text-xs text-muted-foreground">
                     <span className="flex items-center gap-1.5"><Home className="w-3.5 h-3.5" /> Total Kos</span>
-                    <span className="font-semibold text-skycta">{user._count?.kos || 0} Unit</span>
+                    <span className="font-semibold text-skytext">{user._count?.kos || 0} Unit</span>
                   </div>
                 )}
               </div>

@@ -493,7 +493,7 @@ export default function LandingPageInteractive({
                         aria-expanded={open}
                         className="w-full flex items-center justify-between gap-4 text-left cursor-pointer group"
                       >
-                        <span className="font-semibold text-base sm:text-lg text-ink group-hover:text-skycta transition-colors">
+                        <span className="font-semibold text-base sm:text-lg text-ink group-hover:text-skytext transition-colors">
                           {item.q}
                         </span>
                         <motion.span

@@ -101,7 +101,7 @@ export default async function DashboardPage() {
               </div>
               <div className="flex-grow min-w-0">
                 <div className="flex items-start justify-between gap-2">
-                  <h3 className="font-display font-semibold text-[14px] truncate group-hover:text-skycta transition-colors">
+                  <h3 className="font-display font-semibold text-[14px] truncate group-hover:text-skytext transition-colors">
                     {b.kos.name}
                   </h3>
                   <span className={`text-[10px] font-semibold px-2 py-0.5 border flex-shrink-0 ${STATUS_STYLE[b.status]}`}>

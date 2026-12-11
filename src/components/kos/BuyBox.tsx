@@ -258,7 +258,7 @@ export function BuyBox({ kosId, kosName, price, ownerId, isActive }: BuyBoxProps
                 </p>
                 <Link
                   href="/admin"
-                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-skycta hover:text-ink transition-colors pt-1"
+                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-skytext hover:text-ink transition-colors pt-1"
                 >
                   Buka Dashboard Admin <ArrowRight className="w-3 h-3" />
                 </Link>

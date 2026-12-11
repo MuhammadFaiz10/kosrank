@@ -50,11 +50,12 @@
   /* PilKos Brick Tokens (clean editorial, hairline + sky accent) */
   --color-ink: #111111; /* teks utama, heading, tombol gelap */
   --color-body: #555555; /* teks sekunder */
-  --color-muted: #888888; /* placeholder & tanggal saja */
+  --color-muted: #6B6B6B; /* placeholder & tanggal saja (WCAG AA >= 4.5:1 di putih/surface) */
   --color-hairline: #E5E5E5; /* border 1px arsitektural */
   --color-surface: #F5F5F5; /* input bg, section selang-seling */
   --color-skycta: #42B4FF; /* aksen utama */
   --color-skyctahover: #2AA3F5;
+  --color-skytext: #0369A1; /* teks aksen sky di latar putih/surface (WCAG AA >= 4.5:1) */
   --color-dark: #111111; /* footer, banner gelap */
   --color-star: #FFB400; /* rating real */
 }
@@ -137,5 +138,26 @@
   }
   html {
     @apply font-sans;
+  }
+  a[href]:not([aria-disabled="true"]),
+  button:not(:disabled):not([aria-disabled="true"]),
+  summary,
+  select:not(:disabled),
+  input[type="checkbox"]:not(:disabled),
+  input[type="radio"]:not(:disabled),
+  label[for],
+  label:has(> input[type="checkbox"]:not(:disabled)),
+  label:has(> input[type="radio"]:not(:disabled)),
+  [role="button"]:not([aria-disabled="true"]),
+  [role="tab"]:not([aria-disabled="true"]),
+  [role="switch"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+  button:disabled,
+  select:disabled,
+  input[type="checkbox"]:disabled,
+  input[type="radio"]:disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed;
   }
 }
