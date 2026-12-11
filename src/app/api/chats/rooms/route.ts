@@ -8,38 +8,63 @@ const createRoomSchema = z.object({
   sellerId: z.string().min(1),
 });
 
-export async function GET(req: Request) {
+export async function GET() {
   try {
     const session = await auth();
     if (!session || !session.user?.id) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return NextResponse.json(
+        { error: "Silakan masuk terlebih dahulu." },
+        { status: 401 }
+      );
     }
 
-    // Get rooms where user is either the asker (user) or the owner (seller)
+    const role = (session.user as { role?: string }).role;
+    // Admin melihat seluruh ruang obrolan karena pengelolaan kos terpusat di /admin.
+    const where =
+      role === "ADMIN"
+        ? {}
+        : {
+            OR: [
+              { userId: session.user.id },
+              { sellerId: session.user.id },
+            ],
+          };
+
     const rooms = await prisma.chatRoom.findMany({
-      where: {
-        OR: [
-          { userId: session.user.id },
-          { sellerId: session.user.id }
-        ]
-      },
+      where,
       include: {
         kos: {
-          select: { name: true, slug: true, price: true }
+          select: {
+            id: true,
+            name: true,
+            slug: true,
+            price: true,
+            campus: true,
+            address: true,
+          },
         },
         user: { select: { id: true, name: true, email: true } },
         seller: { select: { id: true, name: true, email: true } },
         messages: {
           orderBy: { createdAt: "desc" },
-          take: 1
-        }
+          take: 1,
+          include: {
+            sender: { select: { id: true, name: true, role: true } },
+          },
+        },
+        _count: {
+          select: { messages: true },
+        },
       },
-      orderBy: { updatedAt: "desc" }
+      orderBy: { updatedAt: "desc" },
     });
 
     return NextResponse.json(rooms);
   } catch (error) {
-    return NextResponse.json({ error: error instanceof Error ? error.message : "Terjadi kesalahan." }, { status: 500 });
+    return NextResponse.json(
+      { error: error instanceof Error ? error.message : "Terjadi kesalahan." },
+      { status: 500 }
+    );
   }
 }
 

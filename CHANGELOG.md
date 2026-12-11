@@ -11,6 +11,7 @@ dan versioning mengikuti [Semantic Versioning](https://semver.org/lang/id/).
 
 ### Added
 
+- **Chat Inbox Admin (`/admin/chats`) dan User (`/dashboard`)**: komponen interaktif `ChatInbox` (pencarian ruang, loading skeleton, empty state, error state dengan retry, validasi pesan zod, polling otomatis, layout responsif mobile/desktop), halaman `/admin/chats` beserta tautan "Pesan" di `AdminSidebar`, seksi Kotak Masuk Pesan di `/dashboard`, dukungan akses admin pada `/api/chats/rooms` dan `/api/chats/rooms/[roomId]/messages`, serta pengarahan `NotificationBell` ke `/admin/chats` untuk ADMIN dan `/dashboard` untuk USER.
 - **Registrasi pengguna**: halaman `/auth/register` + `POST /api/auth/register` (bcrypt, validasi, auto-login setelah daftar, link silang dengan login).
 - **Lupa & reset password**: `POST /api/auth/forgot-password` (token acak, disimpan sebagai hash SHA-256, kedaluwarsa 1 jam), `POST /api/auth/reset-password` (token sekali pakai), halaman `/auth/forgot-password` dan `/auth/reset-password`, kolom `resetToken`/`resetTokenExpiry` di model `User`.
 - **Dashboard USER** `/dashboard`: riwayat pengajuan sewa (kos, durasi, tanggal mulai, estimasi biaya), badge status, kartu statistik, empty state dengan CTA.
