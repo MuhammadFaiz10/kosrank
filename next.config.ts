@@ -9,6 +9,19 @@ const nextConfig: NextConfig = {
       },
     ],
   },
+  async redirects() {
+    return [
+      // Rute SPK publik lama diarahkan halus ke pengalaman konsumen
+      { source: "/saw", destination: "/rekomendasi", permanent: false },
+      { source: "/kos", destination: "/explore", permanent: false },
+      {
+        source: "/kos/:mod(kriteria|sub-kriteria|alternatif|bobot|hasil)",
+        destination: "/explore",
+        permanent: false,
+      },
+      { source: "/app/kos/:path*", destination: "/explore", permanent: false },
+    ];
+  },
 };
 
 export default nextConfig;

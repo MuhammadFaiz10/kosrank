@@ -4,8 +4,8 @@ import { redirect } from "next/navigation"
 import ProfileClientPage from "@/features/auth/ProfileClientPage"
 
 export const metadata = {
-  title: "Profil Pengguna | KosRank",
-  description: "Kelola profil dan pengaturan akun Anda di KosRank.",
+  title: "Profil Pengguna | PilKos",
+  description: "Kelola profil dan pengaturan akun Anda di PilKos.",
 }
 
 export default async function ProfilePage() {
@@ -36,7 +36,7 @@ export default async function ProfilePage() {
   }
 
   return (
-    <div className="bg-surface-muted/50 min-h-screen">
+    <div className="bg-white min-h-screen">
       <ProfileClientPage user={user} />
     </div>
   )

@@ -108,7 +108,7 @@ export default function ProfileClientPage({ user }: ProfileClientPageProps) {
       case "ADMIN":
         return "bg-red-500/10 text-red-500 border-red-500/20"
       default:
-        return "bg-slate-500/10 text-slate-500 border-slate-500/20"
+        return "bg-surface text-body border-hairline"
     }
   }
 
@@ -150,7 +150,7 @@ export default function ProfileClientPage({ user }: ProfileClientPageProps) {
       // Default initial avatar (first gradient preset)
       return (
         <div 
-          className="w-24 h-24 rounded-full border-4 border-white shadow-xl flex items-center justify-center text-white text-3xl font-extrabold bg-primary"
+          className="w-24 h-24 rounded-full border-4 border-white shadow-xl flex items-center justify-center text-ink text-3xl font-extrabold bg-primary"
           style={{ background: PRESET_AVATARS[0] }}
         >
           {name?.[0]?.toUpperCase()}
@@ -208,7 +208,7 @@ export default function ProfileClientPage({ user }: ProfileClientPageProps) {
                 {user.role === "ADMIN" && (
                   <div className="flex justify-between text-xs text-muted-foreground">
                     <span className="flex items-center gap-1.5"><Home className="w-3.5 h-3.5" /> Total Kos</span>
-                    <span className="font-semibold text-primary">{user._count?.kos || 0} Unit</span>
+                    <span className="font-semibold text-skycta">{user._count?.kos || 0} Unit</span>
                   </div>
                 )}
               </div>
@@ -216,13 +216,13 @@ export default function ProfileClientPage({ user }: ProfileClientPageProps) {
           </Card>
 
           {/* Tab Navigation Menu */}
-          <div className="bg-white rounded-2xl border border-border p-2.5 flex flex-col gap-1 shadow-sm">
+          <div className="bg-white border border-border p-2.5 flex flex-col gap-1 shadow-sm">
             <button
               onClick={() => { setActiveTab("profile"); setMessage(null); }}
-              className={`flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium transition-all text-left ${
+              className={`flex items-center gap-3 px-4 py-2.5 text-sm font-medium transition-all text-left ${
                 activeTab === "profile" 
                   ? "bg-primary text-primary-foreground shadow-sm" 
-                  : "text-muted-foreground hover:bg-slate-50 hover:text-foreground"
+                  : "text-muted-foreground hover:bg-surface hover:text-foreground"
               }`}
             >
               <User className="w-4 h-4" />
@@ -231,10 +231,10 @@ export default function ProfileClientPage({ user }: ProfileClientPageProps) {
             
             <button
               onClick={() => { setActiveTab("password"); setMessage(null); }}
-              className={`flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium transition-all text-left ${
+              className={`flex items-center gap-3 px-4 py-2.5 text-sm font-medium transition-all text-left ${
                 activeTab === "password" 
                   ? "bg-primary text-primary-foreground shadow-sm" 
-                  : "text-muted-foreground hover:bg-slate-50 hover:text-foreground"
+                  : "text-muted-foreground hover:bg-surface hover:text-foreground"
               }`}
             >
               <Lock className="w-4 h-4" />
@@ -243,10 +243,10 @@ export default function ProfileClientPage({ user }: ProfileClientPageProps) {
 
             <button
               onClick={() => { setActiveTab("stats"); setMessage(null); }}
-              className={`flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium transition-all text-left ${
+              className={`flex items-center gap-3 px-4 py-2.5 text-sm font-medium transition-all text-left ${
                 activeTab === "stats" 
                   ? "bg-primary text-primary-foreground shadow-sm" 
-                  : "text-muted-foreground hover:bg-slate-50 hover:text-foreground"
+                  : "text-muted-foreground hover:bg-surface hover:text-foreground"
               }`}
             >
               <Shield className="w-4 h-4" />
@@ -264,7 +264,7 @@ export default function ProfileClientPage({ user }: ProfileClientPageProps) {
                 initial={{ opacity: 0, y: -10 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -10 }}
-                className={`mb-6 p-4 rounded-xl border flex items-start gap-3 text-sm ${
+                className={`mb-6 p-4 border flex items-start gap-3 text-sm ${
                   message.type === "success" 
                     ? "bg-emerald-50 border-emerald-200 text-emerald-800" 
                     : "bg-rose-50 border-rose-200 text-rose-800"
@@ -283,7 +283,7 @@ export default function ProfileClientPage({ user }: ProfileClientPageProps) {
             )}
           </AnimatePresence>
 
-          <div className="bg-white border border-border shadow-sm rounded-2xl overflow-hidden min-h-[400px] p-6 sm:p-8">
+          <div className="bg-white border border-border shadow-sm overflow-hidden min-h-[400px] p-6 sm:p-8">
             <AnimatePresence mode="wait">
               
               {/* TAB 1: Edit Profile details */}
@@ -301,54 +301,54 @@ export default function ProfileClientPage({ user }: ProfileClientPageProps) {
                   <form onSubmit={handleProfileUpdate} className="space-y-6">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                       <div className="space-y-2">
-                        <Label htmlFor="name" className="text-xs font-semibold text-slate-700">Nama Lengkap</Label>
+                        <Label htmlFor="name" className="text-xs font-semibold text-body">Nama Lengkap</Label>
                         <Input
                           id="name"
                           value={name}
                           onChange={(e) => setName(e.target.value)}
                           placeholder="Masukkan nama lengkap"
-                          className="rounded-xl border-border px-3.5 py-2 text-sm focus:ring-2 focus:ring-primary/20"
+                          className="border-border px-3.5 py-2 text-sm focus:ring-2 focus:ring-primary/20"
                           required
                           disabled={isPending}
                         />
                       </div>
 
                       <div className="space-y-2">
-                        <Label htmlFor="email" className="text-xs font-semibold text-slate-700">Alamat Email (Tidak dapat diubah)</Label>
+                        <Label htmlFor="email" className="text-xs font-semibold text-body">Alamat Email (Tidak dapat diubah)</Label>
                         <div className="relative">
                           <Input
                             id="email"
                             value={user.email}
                             disabled
-                            className="rounded-xl bg-slate-50 border-border px-3.5 py-2 text-sm text-slate-400 cursor-not-allowed"
+                            className="bg-surface border-border px-3.5 py-2 text-sm text-muted cursor-not-allowed"
                           />
-                          <Mail className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-300" />
+                          <Mail className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted" />
                         </div>
                       </div>
 
                       <div className="space-y-2">
-                        <Label htmlFor="phone" className="text-xs font-semibold text-slate-700">Nomor Telepon (WhatsApp)</Label>
+                        <Label htmlFor="phone" className="text-xs font-semibold text-body">Nomor Telepon (WhatsApp)</Label>
                         <div className="relative">
                           <Input
                             id="phone"
                             value={phone}
                             onChange={(e) => setPhone(e.target.value)}
                             placeholder="Contoh: 081234567890"
-                            className="rounded-xl border-border pl-10 pr-3.5 py-2 text-sm"
+                            className="border-border pl-10 pr-3.5 py-2 text-sm"
                             disabled={isPending}
                           />
-                          <Phone className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                          <Phone className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted" />
                         </div>
                       </div>
 
                       <div className="space-y-2">
-                        <Label htmlFor="avatar-url" className="text-xs font-semibold text-slate-700">Custom Avatar URL (Opsional)</Label>
+                        <Label htmlFor="avatar-url" className="text-xs font-semibold text-body">Custom Avatar URL (Opsional)</Label>
                         <Input
                           id="avatar-url"
                           value={avatar && !avatar.startsWith("linear-gradient") ? avatar : ""}
                           onChange={(e) => setAvatar(e.target.value)}
                           placeholder="https://example.com/avatar.jpg"
-                          className="rounded-xl border-border px-3.5 py-2 text-sm"
+                          className="border-border px-3.5 py-2 text-sm"
                           disabled={isPending}
                         />
                       </div>
@@ -356,7 +356,7 @@ export default function ProfileClientPage({ user }: ProfileClientPageProps) {
 
                     {/* Predefined Avatars Picker */}
                     <div className="space-y-3 pt-2">
-                      <Label className="text-xs font-semibold text-slate-700">Atau Pilih Tema Avatar Warna:</Label>
+                      <Label className="text-xs font-semibold text-body">Atau Pilih Tema Avatar Warna:</Label>
                       <div className="flex flex-wrap gap-3">
                         {PRESET_AVATARS.map((gradient, index) => (
                           <button
@@ -366,7 +366,7 @@ export default function ProfileClientPage({ user }: ProfileClientPageProps) {
                             className={`w-10 h-10 rounded-full border-2 transition-all scale-100 active:scale-95 ${
                               avatar === gradient 
                                 ? "border-primary ring-2 ring-primary/20 scale-105" 
-                                : "border-slate-200 hover:border-slate-400"
+                                : "border-hairline hover:border-ink"
                             }`}
                             style={{ background: gradient }}
                             title={`Preset Gradient ${index + 1}`}
@@ -379,7 +379,7 @@ export default function ProfileClientPage({ user }: ProfileClientPageProps) {
                       <Button 
                         type="submit" 
                         disabled={isPending} 
-                        className="rounded-xl bg-primary hover:bg-primary/95 text-white font-medium px-6 py-2.5 h-auto"
+                        className="bg-skycta hover:bg-skyctahover text-ink font-medium px-6 py-2.5 h-auto"
                       >
                         {isPending ? "Menyimpan..." : "Simpan Perubahan"}
                       </Button>
@@ -402,7 +402,7 @@ export default function ProfileClientPage({ user }: ProfileClientPageProps) {
 
                   <form onSubmit={handlePasswordUpdate} className="space-y-5">
                     <div className="space-y-2">
-                      <Label htmlFor="currentPassword" className="text-xs font-semibold text-slate-700">Password Saat Ini</Label>
+                      <Label htmlFor="currentPassword" className="text-xs font-semibold text-body">Password Saat Ini</Label>
                       <div className="relative">
                         <Input
                           id="currentPassword"
@@ -410,17 +410,17 @@ export default function ProfileClientPage({ user }: ProfileClientPageProps) {
                           value={currentPassword}
                           onChange={(e) => setCurrentPassword(e.target.value)}
                           placeholder="Masukkan password saat ini"
-                          className="rounded-xl border-border pl-10 pr-3.5 py-2 text-sm"
+                          className="border-border pl-10 pr-3.5 py-2 text-sm"
                           required
                           disabled={isPending}
                         />
-                        <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                        <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted" />
                       </div>
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                       <div className="space-y-2">
-                        <Label htmlFor="newPassword" className="text-xs font-semibold text-slate-700">Password Baru</Label>
+                        <Label htmlFor="newPassword" className="text-xs font-semibold text-body">Password Baru</Label>
                         <div className="relative">
                           <Input
                             id="newPassword"
@@ -428,16 +428,16 @@ export default function ProfileClientPage({ user }: ProfileClientPageProps) {
                             value={newPassword}
                             onChange={(e) => setNewPassword(e.target.value)}
                             placeholder="Minimal 8 karakter"
-                            className="rounded-xl border-border pl-10 pr-3.5 py-2 text-sm"
+                            className="border-border pl-10 pr-3.5 py-2 text-sm"
                             required
                             disabled={isPending}
                           />
-                          <KeyRound className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                          <KeyRound className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted" />
                         </div>
                       </div>
 
                       <div className="space-y-2">
-                        <Label htmlFor="confirmPassword" className="text-xs font-semibold text-slate-700">Konfirmasi Password Baru</Label>
+                        <Label htmlFor="confirmPassword" className="text-xs font-semibold text-body">Konfirmasi Password Baru</Label>
                         <div className="relative">
                           <Input
                             id="confirmPassword"
@@ -445,11 +445,11 @@ export default function ProfileClientPage({ user }: ProfileClientPageProps) {
                             value={confirmPassword}
                             onChange={(e) => setConfirmPassword(e.target.value)}
                             placeholder="Ulangi password baru"
-                            className="rounded-xl border-border pl-10 pr-3.5 py-2 text-sm"
+                            className="border-border pl-10 pr-3.5 py-2 text-sm"
                             required
                             disabled={isPending}
                           />
-                          <UserCheck className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                          <UserCheck className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted" />
                         </div>
                       </div>
                     </div>
@@ -458,7 +458,7 @@ export default function ProfileClientPage({ user }: ProfileClientPageProps) {
                       <Button 
                         type="submit" 
                         disabled={isPending} 
-                        className="rounded-xl bg-primary hover:bg-primary/95 text-white font-medium px-6 py-2.5 h-auto"
+                        className="bg-skycta hover:bg-skyctahover text-ink font-medium px-6 py-2.5 h-auto"
                       >
                         {isPending ? "Mengubah..." : "Ubah Password"}
                       </Button>
@@ -483,56 +483,56 @@ export default function ProfileClientPage({ user }: ProfileClientPageProps) {
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div className="bg-slate-50 border border-slate-100 rounded-2xl p-5 space-y-2.5">
+                    <div className="bg-surface border border-hairline p-5 space-y-2.5">
                       <div className="flex items-center justify-between">
                         <span className="text-xs text-muted-foreground font-medium uppercase tracking-wider">Peran Akun</span>
                         <Badge variant="outline" className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${getRoleBadgeColor(user.role)}`}>
                           {user.role}
                         </Badge>
                       </div>
-                      <p className="text-sm font-bold text-slate-800">
+                      <p className="text-sm font-bold text-ink">
                         {user.role === "ADMIN"
                           ? "Akses Penuh Sistem"
                           : "Pencari Kos"}
                       </p>
-                      <p className="text-xs text-slate-500 leading-relaxed">
+                      <p className="text-xs text-body leading-relaxed">
                         {user.role === "ADMIN"
-                          ? "Anda memiliki otoritas penuh untuk mengelola kriteria, sub-kriteria, seluruh kos terdaftar, booking, dan pengguna."
-                          : "Anda dapat mencari kos terbaik di daerah Anda menggunakan sistem pendukung keputusan metode SAW."}
+                          ? "Anda memiliki otoritas penuh untuk mengelola katalog kos, booking, dan pengguna."
+                          : "Anda dapat mencari dan membandingkan kos di sekitar kampus dengan rekomendasi otomatis."}
                       </p>
                     </div>
 
-                    <div className="bg-slate-50 border border-slate-100 rounded-2xl p-5 space-y-2.5 flex flex-col justify-between">
+                    <div className="bg-surface border border-hairline p-5 space-y-2.5 flex flex-col justify-between">
                       <div>
                         <span className="text-xs text-muted-foreground font-medium uppercase tracking-wider">ID Anggota</span>
-                        <p className="text-xs font-mono font-bold text-slate-700 select-all truncate mt-1 bg-white border border-slate-100 rounded-lg p-2">
+                        <p className="text-xs font-mono font-bold text-body select-all truncate mt-1 bg-white border border-hairline rounded-lg p-2">
                           {user.id}
                         </p>
                       </div>
-                      <div className="text-xs text-slate-500 pt-2 border-t border-slate-200/50">
-                        Pendaftaran diverifikasi melalui sistem login terenkripsi KosRank.
+                      <div className="text-xs text-body pt-2 border-t border-hairline/50">
+                        Pendaftaran diverifikasi melalui sistem login terenkripsi PilKos.
                       </div>
                     </div>
                   </div>
 
                   {/* Redirection Links based on role */}
-                  <div className="bg-gradient-to-br from-primary/5 to-accent/5 border border-primary/10 rounded-2xl p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                  <div className="bg-gradient-to-br from-primary/5 to-accent/5 border border-primary/10 p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                     <div className="space-y-1">
-                      <h4 className="text-sm font-bold text-slate-800">
+                      <h4 className="text-sm font-bold text-ink">
                         {user.role === "ADMIN"
                           ? "Akses Panel Admin"
                           : "Eksplorasi Kos Sekarang"}
                       </h4>
-                      <p className="text-xs text-slate-500">
+                      <p className="text-xs text-body">
                         {user.role === "ADMIN"
-                          ? "Kelola kriteria bobot SAW, booking, pengguna, dan kos di halaman admin."
+                          ? "Kelola katalog kos, booking, dan pengguna di halaman admin."
                           : "Bandingkan fasilitas, jarak, dan harga kos secara akurat."}
                       </p>
                     </div>
                     
                     <a
                       href={user.role === "ADMIN" ? "/admin" : "/explore"}
-                      className="inline-flex items-center gap-1.5 bg-primary hover:bg-primary/95 text-white font-medium text-xs px-4.5 py-2.5 rounded-xl shadow-sm hover:shadow transition-all group"
+                      className="inline-flex items-center gap-1.5 bg-skycta hover:bg-skyctahover text-ink font-medium text-xs px-4.5 py-2.5 shadow-sm hover:shadow transition-all group"
                     >
                       <span>
                         {user.role === "ADMIN"

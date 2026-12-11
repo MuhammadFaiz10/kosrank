@@ -1,16 +1,19 @@
 import type { Metadata } from "next";
-import { Source_Sans_3, JetBrains_Mono, Archivo } from "next/font/google";
+import { Inter, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { Providers } from "@/components/Providers";
 
-const sourceSans = Source_Sans_3({ subsets: ["latin"], variable: "--font-sans" });
+const inter = Inter({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-sans",
+});
 const jetbrainsMono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-mono" });
-const archivo = Archivo({ subsets: ["latin"], variable: "--font-archivo" });
 
 export const metadata: Metadata = {
-  title: "KosRank – Temukan Kos Terbaik di Depok",
+  title: "PilKos – Temukan Kos Terbaik di Depok",
   description:
-    "Marketplace kos terpercaya di Depok. Bandingkan harga, fasilitas, dan jarak kampus menggunakan sistem rekomendasi SAW.",
+    "Cari kos nyaman di sekitar kampus UBSI Margonda, Depok. Bandingkan harga, fasilitas, dan jarak kampus, lalu ajukan sewa langsung.",
 };
 
 export default function RootLayout({
@@ -20,7 +23,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="id" suppressHydrationWarning>
-      <body className={`${sourceSans.variable} ${jetbrainsMono.variable} ${archivo.variable} font-sans antialiased`}>
+      <body className={`${inter.variable} ${jetbrainsMono.variable} font-sans antialiased`}>
         <Providers>{children}</Providers>
       </body>
     </html>

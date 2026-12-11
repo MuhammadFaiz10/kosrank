@@ -34,11 +34,11 @@ export function NotificationBell() {
     <Link
       href={href}
       aria-label={`Notifikasi${count > 0 ? ` (${count} belum dibaca)` : ""}`}
-      className="relative p-1.5 rounded-full hover:bg-white/15 transition-colors text-white"
+      className="relative p-1.5 hover:bg-surface transition-colors text-ink"
     >
       <Bell className="w-4 h-4" />
       {count > 0 && (
-        <span className="absolute -top-0.5 -right-0.5 bg-eco text-white text-[9px] font-bold min-w-[15px] h-[15px] rounded-full flex items-center justify-center px-0.5 border-2 border-brand-700">
+        <span className="absolute -top-0.5 -right-0.5 bg-skycta text-ink text-[9px] font-bold min-w-[15px] h-[15px] rounded-full flex items-center justify-center px-0.5 border-2 border-white">
           {count > 9 ? "9+" : count}
         </span>
       )}

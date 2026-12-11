@@ -2,14 +2,13 @@ import { prisma } from "@/lib/prisma";
 import { calculateDynamicSAW } from "@/features/saw/engine";
 import LandingPageInteractive, {
   type LandingKosItem,
-  type LandingCriteria,
 } from "@/components/layout/LandingPageInteractive";
 
 export default async function HomePage() {
-  const [recommendations, totalKos, criteriaRows] = await Promise.all([
+  const [recommendations, totalKos, criteriaCount] = await Promise.all([
     calculateDynamicSAW(),
     prisma.kos.count(),
-    prisma.criteria.findMany({ orderBy: { code: "asc" } }),
+    prisma.criteria.count(),
   ]);
 
   // Format recommendations to the expected structure
@@ -29,14 +28,11 @@ export default async function HomePage() {
     image: item.kos.images[0]?.url || null,
   }));
 
-  const criteria: LandingCriteria[] = criteriaRows.map((c) => ({
-    code: c.code,
-    name: c.name,
-    weight: c.weight,
-    attribute: c.attribute,
-  }));
-
   return (
-    <LandingPageInteractive initialKos={formattedKos} totalKos={totalKos} criteria={criteria} />
+    <LandingPageInteractive
+      initialKos={formattedKos}
+      totalKos={totalKos}
+      criteriaCount={criteriaCount}
+    />
   );
 }

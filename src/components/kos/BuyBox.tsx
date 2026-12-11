@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
-import { Phone, Shield, Send, X, MessageSquare, CheckCircle, Calendar, Clock, Loader2, Check, UserCheck, AlertTriangle, ArrowRight } from "lucide-react";
+import { Shield, Send, X, MessageSquare, CheckCircle, Calendar, Loader2, AlertTriangle, ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 
@@ -12,6 +12,7 @@ interface BuyBoxProps {
   kosName: string;
   price: number;
   ownerId: string | null;
+  isActive: boolean;
 }
 
 interface Message {
@@ -24,7 +25,7 @@ interface Message {
   };
 }
 
-export function BuyBox({ kosId, kosName, price, ownerId }: BuyBoxProps) {
+export function BuyBox({ kosId, kosName, price, ownerId, isActive }: BuyBoxProps) {
   const { data: session } = useSession();
   const router = useRouter();
 
@@ -76,6 +77,22 @@ export function BuyBox({ kosId, kosName, price, ownerId }: BuyBoxProps) {
     };
   }, [isChatOpen]);
 
+  // Escape menutup modal, drawer, dan prompt auth
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      if (isSewaOpen) {
+        setIsSewaOpen(false);
+      } else if (isAuthModalOpen) {
+        setIsAuthModalOpen(false);
+      } else if (isChatOpen) {
+        setIsChatOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [isSewaOpen, isAuthModalOpen, isChatOpen]);
+
   // Handle Login Check
   const checkAuth = (actionName: string) => {
     if (!session) {
@@ -113,8 +130,8 @@ export function BuyBox({ kosId, kosName, price, ownerId }: BuyBoxProps) {
         setIsSewaOpen(false);
         setBookingSuccess(false);
       }, 3500);
-    } catch (err: any) {
-      setBookingError(err.message);
+    } catch (err: unknown) {
+      setBookingError(err instanceof Error ? err.message : "Terjadi kesalahan. Coba lagi.");
     } finally {
       setBookingLoading(false);
     }
@@ -152,8 +169,8 @@ export function BuyBox({ kosId, kosName, price, ownerId }: BuyBoxProps) {
         fetchMessages(roomData.id);
       }, 3000);
 
-    } catch (err: any) {
-      alert(err.message);
+    } catch (err: unknown) {
+      alert(err instanceof Error ? err.message : "Gagal membuka chat.");
       setIsChatOpen(false);
     } finally {
       setChatLoading(false);
@@ -193,8 +210,8 @@ export function BuyBox({ kosId, kosName, price, ownerId }: BuyBoxProps) {
 
       const data = await res.json();
       setMessages((prev) => [...prev, data]);
-    } catch (err: any) {
-      alert(err.message);
+    } catch (err: unknown) {
+      alert(err instanceof Error ? err.message : "Gagal mengirim pesan.");
     } finally {
       setSendingLoading(false);
     }
@@ -208,43 +225,40 @@ export function BuyBox({ kosId, kosName, price, ownerId }: BuyBoxProps) {
   return (
     <>
       {/* ─── Buy Box Sidebar Box ─── */}
-      <div className="bg-white border border-line rounded-2xl p-5 text-left shadow-[0_4px_16px_rgba(15,15,20,0.06)] relative overflow-hidden">
-        {/* Subtle accent border top */}
-        <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-brand-700 to-brand-600" />
-        
+      <div className="bg-white border border-hairline p-5 text-left relative overflow-hidden">
         {/* Price section */}
-        <div className="flex items-baseline gap-0.5 text-ink-900 mb-1">
+        <div className="flex items-baseline gap-0.5 text-ink mb-1">
           <span className="text-[13px] font-normal align-super">Rp</span>
           <span className="font-display text-[26px] font-bold leading-none tracking-[-0.02em]">
             {price.toLocaleString("id-ID")}
           </span>
-          <span className="text-[12px] text-ink-500 font-normal ml-0.5">/bulan</span>
+          <span className="text-[12px] text-body font-normal ml-0.5">/bulan</span>
         </div>
 
         {/* Delivery/Survey details */}
-        <div className="text-[13px] text-ink-900 mt-3 space-y-2 border-b border-line pb-3.5">
+        <div className="text-[13px] text-ink mt-3 space-y-2 border-b border-hairline pb-3.5">
           <div className="flex items-center gap-1.5">
-            <span className="w-2 h-2 rounded-full bg-eco" />
-            <span>Survei Lokasi: <span className="font-semibold text-eco">Bisa Hari Ini</span></span>
+            <span className="w-2 h-2 bg-skycta" />
+            <span>Jadwal survei: <span className="font-semibold font-semibold">sekadar tanya lewat chat</span></span>
           </div>
-          <p className="text-ink-500 text-[12px] leading-relaxed pl-3.5">
-            Kunjungi kos secara langsung bersama pemilik untuk mencocokkan kelayakan fasilitas kamar.
+          <p className="text-body text-[12px] leading-relaxed pl-3.5">
+            Tanyakan ketersediaan kamar dan jadwal survei langsung ke pemilik lewat chat sebelum mengajukan sewa.
           </p>
         </div>
 
         {/* Owner View vs Seeker View */}
         {isOwner ? (
-          <div className="mt-4 bg-brand-100 border border-brand-600/30 rounded-xl p-3 text-left">
+          <div className="mt-4 bg-surface border border-hairline p-3 text-left">
             <div className="flex items-start gap-2">
-              <AlertTriangle className="w-4.5 h-4.5 text-brand-700 flex-shrink-0 mt-0.5" />
+              <AlertTriangle className="w-4.5 h-4.5 text-ink flex-shrink-0 mt-0.5" />
               <div className="space-y-1">
-                <span className="font-semibold text-[12px] text-brand-700">Iklan Kos Anda</span>
-                <p className="text-ink-700 text-[11px] leading-relaxed">
+                <span className="font-semibold text-[12px] text-ink">Iklan Kos Anda</span>
+                <p className="text-body text-[11px] leading-relaxed">
                   Ini adalah properti kos yang Anda daftarkan. Anda dapat memantau pengajuan sewa dan pesan masuk dari Dashboard Admin Anda.
                 </p>
                 <Link
                   href="/admin"
-                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-brand-700 hover:text-brand-600 transition-colors pt-1"
+                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-skycta hover:text-ink transition-colors pt-1"
                 >
                   Buka Dashboard Admin <ArrowRight className="w-3 h-3" />
                 </Link>
@@ -254,42 +268,55 @@ export function BuyBox({ kosId, kosName, price, ownerId }: BuyBoxProps) {
         ) : (
           <>
             {/* Availability Status Indicator Banner */}
-            <div className="mt-3.5 bg-brand-100 border border-brand-600/20 rounded-xl p-2.5 flex items-center gap-2">
-              <CheckCircle className="w-4.5 h-4.5 text-brand-700" />
-              <div className="text-[12px]">
-                <span className="font-semibold text-brand-700">Status Kamar: </span>
-                <span className="text-ink-700">Tersedia untuk disewa</span>
+            {isActive ? (
+              <div className="mt-3.5 bg-surface border border-hairline p-2.5 flex items-center gap-2">
+                <CheckCircle className="w-4.5 h-4.5 text-ink" aria-hidden="true" />
+                <div className="text-[12px]">
+                  <span className="font-semibold text-ink">Status Kamar: </span>
+                  <span className="text-body">Tersedia untuk disewa</span>
+                </div>
               </div>
-            </div>
+            ) : (
+              <div className="mt-3.5 bg-surface border border-hairline p-2.5 flex items-center gap-2">
+                <AlertTriangle className="w-4.5 h-4.5 text-body" aria-hidden="true" />
+                <div className="text-[12px]">
+                  <span className="font-semibold text-body">Kamar sedang tidak tersedia. </span>
+                  <span className="text-body">Tanya pemilik untuk info jadwal buka.</span>
+                </div>
+              </div>
+            )}
 
             {/* Action Buttons */}
             <div className="mt-4 space-y-2.5">
               {/* Primary: Ajukan Sewa */}
-              <button 
-                onClick={() => setIsSewaOpen(true)}
-                className="w-full bg-brand-700 hover:bg-brand-600 text-white rounded-lg text-[13px] font-semibold h-10 flex items-center justify-center gap-2 transition-all hover:-translate-y-px active:translate-y-0 cursor-pointer"
-              >
-                <Calendar className="w-4 h-4" />
-                Ajukan Sewa Sekarang
-              </button>
+              {isActive && (
+                <button
+                  onClick={() => setIsSewaOpen(true)}
+                  className="w-full bg-skycta hover:bg-skyctahover text-ink text-[13px] font-semibold h-10 flex items-center justify-center gap-2 transition-all cursor-pointer"
+                >
+                  <Calendar className="w-4 h-4" aria-hidden="true" />
+                  Ajukan Sewa Sekarang
+                </button>
+              )}
 
               {/* Secondary: Tanya Pemilik */}
-              <button 
+              <button
                 onClick={handleOpenChat}
-                className="w-full bg-white hover:bg-brand-100 text-brand-700 border border-brand-600 rounded-lg text-[13px] font-semibold h-10 flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                className="w-full bg-white hover:bg-surface text-ink border border-ink text-[13px] font-semibold h-10 flex items-center justify-center gap-2 transition-colors cursor-pointer"
               >
-                <MessageSquare className="w-4 h-4" />
-                Tanya Pemilik (Chat App)
+                <MessageSquare className="w-4 h-4" aria-hidden="true" />
+                Chat Pemilik Kos
               </button>
             </div>
           </>
         )}
 
         {/* Trust Signal */}
-        <div className="mt-5 pt-3.5 border-t border-line flex items-start gap-2.5 text-[11px] text-ink-500 leading-relaxed">
-          <Shield className="w-4 h-4 text-brand-700 flex-shrink-0 mt-0.5" />
+        <div className="mt-5 pt-3.5 border-t border-hairline flex items-start gap-2.5 text-[11px] text-body leading-relaxed">
+          <Shield className="w-4 h-4 text-ink flex-shrink-0 mt-0.5" aria-hidden="true" />
           <span>
-            <strong className="text-ink-900">Keamanan KosRank.</strong> Skor kamar, harga, dan koordinat dihitung objektif via metode SPK SAW.
+            <strong className="text-ink">Kenapa bisa dipercaya.</strong> Harga, fasilitas, dan jarak kampus
+            dihitung langsung dari data katalog, bukan tebakan.
           </span>
         </div>
       </div>
@@ -298,17 +325,17 @@ export function BuyBox({ kosId, kosName, price, ownerId }: BuyBoxProps) {
       {/* ─── MODAL 1: AJUKAN SEWA (Direct Lease Slip Style) ──────────────── */}
       <AnimatePresence>
         {isSewaOpen && (
-          <div className="fixed inset-0 bg-ink-900/60 z-50 flex items-center justify-center p-4 backdrop-blur-[1px]">
+          <div className="fixed inset-0 bg-ink/60 z-50 flex items-center justify-center p-4 ">
             <motion.div 
               initial={{ scale: 0.95, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.95, opacity: 0 }}
-              className="bg-white border border-line rounded-2xl max-w-md w-full overflow-hidden shadow-[0_4px_16px_rgba(15,15,20,0.12)]"
+              className="bg-white border border-hairline max-w-md w-full overflow-hidden shadow-[0_20px_50px_rgba(0,0,0,0.16)]"
             >
               {/* Header */}
-              <div className="bg-brand-700 text-white px-4 py-3.5 flex items-center justify-between">
+              <div className="bg-ink text-white px-4 py-3.5 flex items-center justify-between">
                 <h3 className="font-display font-semibold text-[14px] tracking-wide flex items-center gap-2">
-                  <Calendar className="w-4.5 h-4.5 text-brand-100" />
+                  <Calendar className="w-4.5 h-4.5 text-white/70" />
                   Pengajuan Sewa Resmi
                 </h3>
                 <button 
@@ -324,39 +351,40 @@ export function BuyBox({ kosId, kosName, price, ownerId }: BuyBoxProps) {
               <div className="p-5 space-y-4">
                 {bookingSuccess ? (
                   <div className="flex flex-col items-center justify-center py-8 text-center space-y-3">
-                    <div className="w-14 h-14 rounded-full bg-brand-100 flex items-center justify-center">
-                      <CheckCircle className="w-8 h-8 text-eco" />
+                    <div className="w-14 h-14 rounded-full bg-surface flex items-center justify-center">
+                      <CheckCircle className="w-8 h-8 font-semibold" />
                     </div>
                     <div>
-                      <h4 className="font-display font-semibold text-ink-900 text-[16px]">Pengajuan Sewa Terkirim!</h4>
-                      <p className="text-xs text-ink-500 mt-1.5 max-w-[300px] leading-relaxed">
-                        Data pemesanan sewa Anda telah dicatat di database. Pemilik kos akan segera memberi persetujuan atau menolak via dashboard.
+                      <h4 className="font-display font-semibold text-ink text-[16px]">Pengajuan Sewa Terkirim!</h4>
+                      <p className="text-xs text-body mt-1.5 max-w-[300px] leading-relaxed">
+                        Pengajuanmu sudah masuk. Pemilik kos akan menyetujui atau menolak, dan statusnya bisa kamu
+                        pantau di halaman Booking Saya.
                       </p>
                     </div>
                   </div>
                 ) : (
                   <>
                     <div>
-                      <div className="text-[11px] text-ink-500 uppercase tracking-wider font-semibold">Nama Kos</div>
-                      <div className="text-[14px] font-semibold text-ink-900 mt-0.5">{kosName}</div>
+                      <div className="text-[11px] text-body uppercase tracking-wider font-semibold">Nama Kos</div>
+                      <div className="text-[14px] font-semibold text-ink mt-0.5">{kosName}</div>
                     </div>
 
                     {/* Receipt Price slip */}
-                    <div className="bg-surface-tint border border-line p-3 rounded-xl space-y-2">
+                    <div className="bg-surface border border-hairline p-3 space-y-2">
                       <div className="flex justify-between items-center text-[12px]">
-                        <span className="text-ink-500">Tarif Kamar</span>
-                        <span className="font-semibold text-ink-900">Rp {price.toLocaleString("id-ID")} /bulan</span>
+                        <span className="text-body">Tarif Kamar</span>
+                        <span className="font-semibold text-ink">Rp {price.toLocaleString("id-ID")} /bulan</span>
                       </div>
                       
                       {/* Select Duration */}
-                      <div className="space-y-1 pt-1.5 border-t border-line">
-                        <label className="block text-[12px] font-semibold text-ink-900">
+                      <div className="space-y-1 pt-1.5 border-t border-hairline">
+                        <label className="block text-[12px] font-semibold text-ink">
                           Pilih Jangka Waktu Sewa:
                         </label>
                         <select
                           value={duration}
                           onChange={(e) => setDuration(parseInt(e.target.value))}
-                          className="w-full border border-line bg-white rounded-lg px-2.5 py-1.5 text-[13px] text-ink-900 outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-100 cursor-pointer"
+                          className="w-full border border-hairline bg-white px-2.5 py-1.5 text-[13px] text-ink focus:border-ink cursor-pointer"
                         >
                           <option value={1}>1 Bulan</option>
                           <option value={3}>3 Bulan</option>
@@ -367,7 +395,7 @@ export function BuyBox({ kosId, kosName, price, ownerId }: BuyBoxProps) {
 
                       {/* Select Start Date */}
                       <div className="space-y-1">
-                        <label className="block text-[12px] font-semibold text-ink-900">
+                        <label className="block text-[12px] font-semibold text-ink">
                           Tanggal Mulai Sewa:
                         </label>
                         <input
@@ -376,15 +404,15 @@ export function BuyBox({ kosId, kosName, price, ownerId }: BuyBoxProps) {
                           min={new Date().toISOString().split("T")[0]}
                           onChange={(e) => setStartDate(e.target.value)}
                           required
-                          className="w-full border border-line bg-white rounded-lg px-2.5 py-1.5 text-[13px] text-ink-900 outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-100 cursor-pointer"
+                          className="w-full border border-hairline bg-white px-2.5 py-1.5 text-[13px] text-ink focus:border-ink cursor-pointer"
                         />
                       </div>
                     </div>
 
                     {/* Total Price Statement */}
-                    <div className="flex justify-between items-baseline pt-3 border-t border-line">
-                      <span className="text-[13px] text-ink-900 font-semibold">Estimasi Tagihan:</span>
-                      <span className="font-display text-[20px] font-bold text-ink-900 tracking-[-0.02em]">
+                    <div className="flex justify-between items-baseline pt-3 border-t border-hairline">
+                      <span className="text-[13px] text-ink font-semibold">Estimasi Tagihan:</span>
+                      <span className="font-display text-[20px] font-bold text-ink tracking-[-0.02em]">
                         Rp {(price * duration).toLocaleString("id-ID")}
                       </span>
                     </div>
@@ -395,10 +423,10 @@ export function BuyBox({ kosId, kosName, price, ownerId }: BuyBoxProps) {
                         type="checkbox"
                         checked={agreeTerms}
                         onChange={(e) => setAgreeTerms(e.target.checked)}
-                        className="mt-0.5 accent-brand-700 rounded cursor-pointer"
+                        className="mt-0.5 accent-ink rounded cursor-pointer"
                       />
-                      <span className="text-[11px] text-ink-500 leading-normal">
-                        Saya menyetujui survei lokasi awal dan berkomitmen mengikuti syarat pengisian sewa di KosRank.
+                      <span className="text-[11px] text-body leading-normal">
+                        Saya menyetujui survei lokasi awal dan berkomitmen mengikuti syarat pengisian sewa di PilKos.
                       </span>
                     </label>
 
@@ -412,7 +440,7 @@ export function BuyBox({ kosId, kosName, price, ownerId }: BuyBoxProps) {
                     <button
                       onClick={handleAjukanSewa}
                       disabled={bookingLoading || !agreeTerms}
-                      className="w-full bg-brand-700 hover:bg-brand-600 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-lg text-[13px] font-semibold h-10 flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                      className="w-full bg-ink hover:bg-ink/85 disabled:opacity-50 disabled:cursor-not-allowed text-white text-[13px] font-semibold h-10 flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                     >
                       {bookingLoading ? (
                         <>
@@ -435,17 +463,17 @@ export function BuyBox({ kosId, kosName, price, ownerId }: BuyBoxProps) {
       {/* ─── MODAL 2: AUTH REQUIRED PROMPT ─── */}
       <AnimatePresence>
         {isAuthModalOpen && (
-          <div className="fixed inset-0 bg-ink-900/60 z-50 flex items-center justify-center p-4 backdrop-blur-[1px]">
+          <div className="fixed inset-0 bg-ink/60 z-50 flex items-center justify-center p-4 ">
             <motion.div 
               initial={{ scale: 0.95, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.95, opacity: 0 }}
-              className="bg-white border border-line rounded-2xl max-w-sm w-full overflow-hidden shadow-[0_4px_16px_rgba(15,15,20,0.12)]"
+              className="bg-white border border-hairline max-w-sm w-full overflow-hidden shadow-[0_20px_50px_rgba(0,0,0,0.16)]"
             >
               {/* Header */}
-              <div className="bg-brand-700 text-white px-4 py-3.5 flex items-center justify-between">
+              <div className="bg-ink text-white px-4 py-3.5 flex items-center justify-between">
                 <h3 className="font-display font-semibold text-[14px] tracking-wide flex items-center gap-2">
-                  <Shield className="w-4.5 h-4.5 text-brand-100" />
+                  <Shield className="w-4.5 h-4.5 text-white/70" />
                   Akses Masuk Diperlukan
                 </h3>
                 <button 
@@ -459,15 +487,15 @@ export function BuyBox({ kosId, kosName, price, ownerId }: BuyBoxProps) {
 
               {/* Body */}
               <div className="p-5 space-y-4 text-left">
-                <p className="text-[13px] text-ink-700 leading-relaxed">
-                  Untuk dapat <span className="font-semibold text-ink-900">{authActionName}</span>, Anda wajib masuk (login) terlebih dahulu menggunakan akun pencari kos Anda.
+                <p className="text-[13px] text-body leading-relaxed">
+                  Untuk dapat <span className="font-semibold text-ink">{authActionName}</span>, Anda wajib masuk (login) terlebih dahulu menggunakan akun pencari kos Anda.
                 </p>
 
                 <div className="flex gap-3 pt-2">
                   {/* Cancel */}
                   <button
                     onClick={() => setIsAuthModalOpen(false)}
-                    className="flex-1 bg-white hover:border-brand-600 hover:text-brand-600 text-ink-900 border border-line rounded-lg text-[13px] font-semibold h-9 transition-colors cursor-pointer"
+                    className="flex-1 bg-white hover:border-ink hover:text-ink text-ink border border-hairline text-[13px] font-semibold h-9 transition-colors cursor-pointer"
                   >
                     Batal
                   </button>
@@ -478,7 +506,7 @@ export function BuyBox({ kosId, kosName, price, ownerId }: BuyBoxProps) {
                       setIsAuthModalOpen(false);
                       router.push("/auth/login");
                     }}
-                    className="flex-1 bg-brand-700 hover:bg-brand-600 text-white rounded-lg text-[13px] font-semibold h-9 flex items-center justify-center transition-all hover:-translate-y-px cursor-pointer"
+                    className="flex-1 bg-skycta hover:bg-skyctahover text-ink text-[13px] font-semibold h-9 flex items-center justify-center transition-all cursor-pointer"
                   >
                     Masuk Sekarang
                   </button>
@@ -496,7 +524,7 @@ export function BuyBox({ kosId, kosName, price, ownerId }: BuyBoxProps) {
           <>
             {/* Backdrop */}
             <div 
-              className="fixed inset-0 bg-ink-900/50 z-40 backdrop-blur-[0.5px]" 
+              className="fixed inset-0 bg-ink/50 z-40 " 
               onClick={() => setIsChatOpen(false)}
             />
 
@@ -506,13 +534,13 @@ export function BuyBox({ kosId, kosName, price, ownerId }: BuyBoxProps) {
               animate={{ x: 0 }}
               exit={{ x: "100%" }}
               transition={{ type: "spring", damping: 26, stiffness: 220 }}
-              className="fixed top-0 right-0 h-full w-full max-w-[420px] bg-surface-muted shadow-2xl z-50 flex flex-col border-l border-line"
+              className="fixed top-0 right-0 h-full w-full max-w-[420px] bg-surface shadow-2xl z-50 flex flex-col border-l border-hairline"
             >
               {/* Drawer Header */}
-              <div className="bg-brand-700 text-white px-4 h-16 flex items-center justify-between flex-shrink-0">
+              <div className="bg-ink text-white px-4 h-16 flex items-center justify-between flex-shrink-0">
                 <div className="flex items-center gap-3">
                   {/* Initials Avatar */}
-                  <div className="w-9 h-9 rounded-full bg-white text-brand-700 font-display font-bold text-[13px] flex items-center justify-center">
+                  <div className="w-9 h-9 rounded-full bg-white text-ink font-display font-bold text-[13px] flex items-center justify-center">
                     {getInitials(kosName)}
                   </div>
                   <div className="flex flex-col text-left">
@@ -532,26 +560,20 @@ export function BuyBox({ kosId, kosName, price, ownerId }: BuyBoxProps) {
                 </button>
               </div>
 
-              {/* Chat Messages Body with Radial Dot Grid Background Pattern */}
+              {/* Isi pesan obrolan */}
               <div 
-                className="flex-1 overflow-y-auto p-4 space-y-4"
-                style={{
-                  backgroundImage: "radial-gradient(#6D3FE0 0.6px, transparent 0.6px), radial-gradient(#6D3FE0 0.6px, #F5F5F7 0.6px)",
-                  backgroundSize: "24px 24px",
-                  backgroundPosition: "0 0, 12px 12px",
-                  opacity: 0.95
-                }}
+                className="flex-1 overflow-y-auto p-4 space-y-4 bg-surface"
               >
                 {chatLoading ? (
-                  <div className="flex flex-col items-center justify-center h-full gap-2 text-ink-500">
-                    <Loader2 className="w-7 h-7 animate-spin text-brand-700" />
+                  <div className="flex flex-col items-center justify-center h-full gap-2 text-body">
+                    <Loader2 className="w-7 h-7 animate-spin text-ink" />
                     <span className="text-xs font-semibold">Menghubungkan obrolan...</span>
                   </div>
                 ) : messages.length === 0 ? (
-                  <div className="flex flex-col items-center justify-center h-full text-center px-6 space-y-2 bg-white/70 backdrop-blur-[2px] rounded-2xl m-4 p-6 border border-line">
-                    <MessageSquare className="w-10 h-10 text-brand-700 opacity-80" />
-                    <h5 className="font-display font-semibold text-[14px] text-ink-900">Mulai Diskusi Kos</h5>
-                    <p className="text-[11px] text-ink-500 leading-relaxed">
+                  <div className="flex flex-col items-center justify-center h-full text-center px-6 space-y-2 bg-white m-4 p-6 border border-hairline">
+                    <MessageSquare className="w-10 h-10 text-ink opacity-80" />
+                    <h5 className="font-display font-semibold text-[14px] text-ink">Mulai Diskusi Kos</h5>
+                    <p className="text-[11px] text-body leading-relaxed">
                       Tanyakan langsung kepada pemilik mengenai negosiasi harga, ketersediaan kamar, aturan parkir, atau atur janji temu.
                     </p>
                   </div>
@@ -567,28 +589,28 @@ export function BuyBox({ kosId, kosName, price, ownerId }: BuyBoxProps) {
                       >
                         {/* Chat bubble avatar */}
                         {!isMe && (
-                          <div className="w-6 h-6 rounded-full bg-brand-700 text-white text-[10px] font-semibold flex items-center justify-center flex-shrink-0">
+                          <div className="w-6 h-6 rounded-full bg-ink text-white text-[10px] font-semibold flex items-center justify-center flex-shrink-0">
                             {getInitials(msg.sender.name)}
                           </div>
                         )}
                         
                         <div className="flex flex-col items-end">
                           <div 
-                            className={`rounded-2xl px-3 py-2 text-[13px] leading-relaxed border ${
+                            className={`px-3 py-2 text-[13px] leading-relaxed border ${
                               isMe 
-                                ? "bg-brand-100 border-brand-600/20 text-ink-900 rounded-tr-none"
-                                : "bg-white border-line text-ink-900 rounded-tl-none"
+                                ? "bg-surface border-hairline text-ink"
+                                : "bg-white border-hairline text-ink"
                             }`}
                           >
                             <p className="whitespace-pre-wrap break-words">{msg.text}</p>
                           </div>
                           
                           {/* Timestamp and verify checks */}
-                          <div className="flex items-center gap-1 text-[9px] text-ink-500 mt-1 px-1">
+                          <div className="flex items-center gap-1 text-[9px] text-body mt-1 px-1">
                             <span>
                               {new Date(msg.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                             </span>
-                            {isMe && <span className="text-brand-700 font-semibold">✓✓</span>}
+                            {isMe && <span className="text-ink font-semibold">✓✓</span>}
                           </div>
                         </div>
                       </div>
@@ -601,7 +623,7 @@ export function BuyBox({ kosId, kosName, price, ownerId }: BuyBoxProps) {
               {/* Form Input Area */}
               <form 
                 onSubmit={handleSendMessage}
-                className="bg-white border-t border-line p-3 flex gap-2 items-center flex-shrink-0"
+                className="bg-white border-t border-hairline p-3 flex gap-2 items-center flex-shrink-0"
               >
                 <input 
                   type="text"
@@ -609,14 +631,14 @@ export function BuyBox({ kosId, kosName, price, ownerId }: BuyBoxProps) {
                   onChange={(e) => setNewMessage(e.target.value)}
                   placeholder="Ketik pertanyaan Anda..."
                   disabled={chatLoading || sendingLoading}
-                  className="flex-1 border border-line rounded-full px-4 h-9 text-[13px] text-ink-900 outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-100 transition-colors"
+                  className="flex-1 border border-hairline px-4 h-9 text-[13px] text-ink focus:border-ink transition-colors"
                 />
                 
                 <button
                   type="submit"
                   disabled={chatLoading || sendingLoading || !newMessage.trim()}
                   aria-label="Kirim pesan"
-                  className="bg-brand-700 hover:bg-brand-600 disabled:bg-surface-muted disabled:text-ink-500 disabled:border-line text-white border border-transparent h-9 w-9 flex items-center justify-center rounded-full cursor-pointer transition-colors"
+                  className="bg-ink hover:bg-ink/85 disabled:bg-surface disabled:text-body disabled:border-hairline text-white border border-transparent h-9 w-9 flex items-center justify-center cursor-pointer transition-colors"
                 >
                   <Send className="w-3.5 h-3.5" />
                 </button>

@@ -3,7 +3,7 @@ import { CriteriaAccordion } from "../kriteria/CriteriaAccordion";
 import { Sliders } from "lucide-react";
 
 export const metadata = {
-  title: "Sub Kriteria SAW | KosRank Admin",
+  title: "Sub Kriteria SAW | PilKos Admin",
   description: "Kelola detail sub kriteria untuk setiap kriteria penilaian SAW",
 };
 

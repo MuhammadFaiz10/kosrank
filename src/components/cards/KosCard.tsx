@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { MapPin, Star } from "lucide-react";
+import { fitTier } from "@/lib/fit-tier";
 
 interface KosCardProps {
   kos: {
@@ -19,7 +20,6 @@ interface KosCardProps {
   };
   distanceMeters?: number;
   dynamicScore?: number;
-  dynamicRank?: number;
 }
 
 const GENDER_LABEL: Record<string, string> = {
@@ -28,11 +28,11 @@ const GENDER_LABEL: Record<string, string> = {
   CAMPUR: "Campur",
 };
 
-export function KosCard({ kos, distanceMeters, dynamicScore, dynamicRank }: KosCardProps) {
+export function KosCard({ kos, distanceMeters, dynamicScore }: KosCardProps) {
   const imageUrl = kos.image || (kos.images && kos.images[0]?.url);
   const area = kos.address.split(",")[0].trim();
-  const rank = dynamicRank ?? kos.ranking;
   const score = dynamicScore ?? kos.finalScore;
+  const tier = fitTier(score);
   const distanceLabel =
     distanceMeters === undefined
       ? null
@@ -43,70 +43,70 @@ export function KosCard({ kos, distanceMeters, dynamicScore, dynamicRank }: KosC
   return (
     <Link
       href={`/kos/${kos.slug}`}
-      className="block h-full rounded-xl focus-visible:outline-2 focus-visible:outline-brand-600"
+      className="block h-full focus-visible:outline-2 focus-visible:outline-skycta"
     >
-      <article className="group h-full flex flex-col bg-white border border-line rounded-xl overflow-hidden text-left transition-all duration-200 hover:border-brand-600/70 hover:shadow-[0_12px_32px_rgba(37,52,69,0.10)] hover:-translate-y-0.5">
+      <article className="group h-full flex flex-col bg-white border border-hairline overflow-hidden text-left transition-colors duration-200 hover:border-ink">
         {/* Foto */}
-        <div className="relative aspect-[4/3] bg-surface-tint overflow-hidden">
+        <div className="relative aspect-[4/3] bg-surface overflow-hidden">
           {imageUrl ? (
             <img
               src={imageUrl}
               alt={`Foto ${kos.name}`}
               loading="lazy"
-              className="absolute inset-0 w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+              className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.04]"
             />
           ) : (
-            <div className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 text-ink-500/50">
+            <div className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 text-muted">
               <MapPin className="w-8 h-8" aria-hidden="true" />
               <span className="text-[11px]">Belum ada foto</span>
             </div>
           )}
 
-          {rank != null && (
+          {tier && (
             <span
-              className={`absolute top-2.5 left-2.5 text-[10px] font-bold tracking-[0.06em] px-2 py-1 rounded-md text-white ${
-                rank === 1 ? "bg-brand-600" : "bg-brand-900"
-              }`}
+              className={`absolute top-3.5 left-3.5 text-xs font-medium px-3 py-1 ${tier.className}`}
             >
-              RANK #{rank}
+              {tier.label}
             </span>
           )}
 
-          <span className="absolute top-2.5 right-2.5 bg-white/95 border border-line text-ink-700 text-[10px] font-semibold px-2 py-0.5 rounded-full">
+          <span className="absolute top-3.5 right-3.5 bg-white/95 text-ink text-xs font-medium px-3 py-1">
             {GENDER_LABEL[kos.genderType] ?? kos.genderType}
           </span>
         </div>
 
         {/* Konten */}
-        <div className="flex flex-col flex-1 p-3.5">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-ink-500">{area}</p>
-          <h3 className="font-display font-semibold text-[14px] leading-snug text-ink-900 truncate mt-0.5 group-hover:text-brand-700 transition-colors">
+        <div className="flex flex-col flex-1 min-w-0 p-5">
+          <p className="text-[10px] font-medium uppercase tracking-[0.08em] text-muted">{area}</p>
+          <h3 className="font-display font-semibold text-[16px] leading-snug text-ink truncate mt-0.5">
             {kos.name}
           </h3>
 
-          <div className="flex items-center gap-2.5 text-[11px] text-ink-500 mt-1.5">
+          <div className="flex items-center gap-2.5 text-[11px] text-body mt-1.5">
             {kos.rating != null && (
               <span className="flex items-center gap-1">
                 <Star className="w-3 h-3 fill-star text-star" aria-hidden="true" />
-                <span className="font-semibold text-ink-900">{kos.rating.toFixed(1)}</span>
+                <span className="font-semibold text-ink">{kos.rating.toFixed(1)}</span>
               </span>
             )}
             {distanceLabel && <span>{distanceLabel} dari UBSI</span>}
           </div>
 
-          <div className="flex items-end justify-between gap-2 mt-auto pt-3 border-t border-line">
+          <div className="flex items-end justify-between gap-2 mt-auto pt-3.5 border-t border-hairline">
             <div className="min-w-0">
-              {score != null && (
-                <span className="inline-flex items-center bg-brand-50 text-brand-700 text-[11px] font-bold px-2 py-0.5 rounded-full">
-                  Cocok {Math.round(score * 100)}%
+              {tier && tier.label !== "Sangat cocok" && (
+                <span
+                  className={`inline-flex items-center text-[11px] font-medium px-2.5 py-0.5 ${tier.className}`}
+                >
+                  {tier.label}
                 </span>
               )}
             </div>
             <p className="text-right flex-shrink-0">
-              <span className="font-display font-bold text-[15px] text-ink-900">
+              <span className="font-display font-semibold text-[15px] text-ink">
                 Rp{kos.price.toLocaleString("id-ID")}
               </span>
-              <span className="block text-[10px] text-ink-500">/bulan</span>
+              <span className="block text-[10px] text-muted">/bulan</span>
             </p>
           </div>
         </div>

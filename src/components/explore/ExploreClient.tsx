@@ -70,6 +70,15 @@ const GENDER_OPTIONS = [
   { value: "CAMPUR", label: "Campur" },
 ];
 
+// Label konsumen untuk prioritas; fallback ke nama kriteria dari database
+const LABEL_PRIORITAS: Record<string, string> = {
+  C1: "Harga hemat",
+  C2: "Fasilitas lengkap",
+  C3: "Dekat UBSI Margonda",
+  C4: "Kamar luas",
+  C5: "Rating bagus",
+};
+
 const gridVariants: Variants = {
   hidden: {},
   show: { transition: { staggerChildren: 0.05 } },
@@ -207,10 +216,10 @@ export function ExploreClient({
   };
 
   const inputClass =
-    "w-full text-[13px] h-9 px-3 rounded-lg border border-line bg-white outline-none focus:border-brand-600 text-ink-900 transition-colors";
+    "w-full text-[13px] h-9 px-3 border border-hairline bg-white focus:border-ink text-ink transition-colors";
 
-  const tampil: { kos: ExploreItem; score?: number; rank?: number }[] = preferensi
-    ? (hasilPreferensi ?? []).map((x) => ({ kos: x.kos, score: x.hasil.score, rank: x.hasil.rank }))
+  const tampil: { kos: ExploreItem; score?: number }[] = preferensi
+    ? (hasilPreferensi ?? []).map((x) => ({ kos: x.kos, score: x.hasil.score }))
     : items.map((kos) => ({ kos }));
 
   const first = (page - 1) * 9 + 1;
@@ -220,10 +229,10 @@ export function ExploreClient({
     <div className="flex flex-col lg:flex-row gap-8 items-start">
       {/* Sidebar filter akordeon */}
       <aside className="w-full lg:w-[280px] flex-shrink-0 lg:sticky lg:top-28">
-        <div className="bg-white border border-line rounded-xl p-5 text-left">
-          <div className="flex items-center gap-2 pb-3 border-b border-line">
-            <SlidersHorizontal className="w-4 h-4 text-brand-600" aria-hidden="true" />
-            <span className="font-display font-bold text-[13px] uppercase tracking-[0.08em] text-ink-900">
+        <div className="bg-white border border-hairline rounded-xl p-5 text-left">
+          <div className="flex items-center gap-2 pb-3 border-b border-hairline">
+            <SlidersHorizontal className="w-4 h-4 text-skycta" aria-hidden="true" />
+            <span className="font-display font-bold text-[13px] uppercase tracking-[0.08em] text-ink">
               Filter
             </span>
           </div>
@@ -254,13 +263,13 @@ export function ExploreClient({
                 />
               ))}
             </div>
-            <p className="text-[11px] text-ink-500 mt-2.5">Bisa pilih lebih dari satu area.</p>
+            <p className="text-[11px] text-body mt-2.5">Bisa pilih lebih dari satu area.</p>
           </FilterGroup>
 
           <FilterGroup title="Rentang Harga" defaultOpen>
             <div className="flex gap-2 items-center">
               <div className="relative flex-1">
-                <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[11px] text-ink-500">Rp</span>
+                <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[11px] text-body">Rp</span>
                 <input
                   type="number"
                   placeholder="Min"
@@ -270,9 +279,9 @@ export function ExploreClient({
                   className={`${inputClass} pl-7`}
                 />
               </div>
-              <span className="text-ink-500 text-xs">–</span>
+              <span className="text-body text-xs">–</span>
               <div className="relative flex-1">
-                <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[11px] text-ink-500">Rp</span>
+                <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[11px] text-body">Rp</span>
                 <input
                   type="number"
                   placeholder="Max"
@@ -291,13 +300,13 @@ export function ExploreClient({
                 {facilities.map((f) => (
                   <label
                     key={f.id}
-                    className="flex items-center gap-2 text-[12.5px] text-ink-700 cursor-pointer select-none"
+                    className="flex items-center gap-2 text-[12.5px] text-body cursor-pointer select-none"
                   >
                     <input
                       type="checkbox"
                       checked={fasilitas.includes(f.id)}
                       onChange={() => toggleFasilitas(f.id)}
-                      className="rounded accent-brand-600 cursor-pointer"
+                      className="accent-skycta cursor-pointer"
                     />
                     <span className="truncate">{f.name}</span>
                   </label>
@@ -326,19 +335,19 @@ export function ExploreClient({
           </FilterGroup>
 
           {criteria.length > 0 && (
-            <FilterGroup title="Bobot Preferensi">
+            <FilterGroup title="Prioritas Kamu">
               {!preferensi ? (
                 <div>
-                  <p className="text-[12px] text-ink-500 leading-relaxed">
-                    Atur bobot tiap kriteria SAW sesuai keinginanmu, lalu skor dan urutan kos dihitung ulang
-                    langsung di halaman ini.
+                  <p className="text-[12px] text-body leading-relaxed">
+                    Geser sesuai prioritasimu, misalnya utamakan harga hemat atau dekat kampus. Urutan kos di
+                    halaman ini langsung menyesuaikan.
                   </p>
                   <button
                     onClick={() => setPreferensi(true)}
-                    className="mt-3 w-full h-9 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-[12.5px] font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                    className="mt-3 w-full h-9 bg-skycta hover:bg-skyctahover text-ink text-[12.5px] font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                   >
                     <SlidersHorizontal className="w-3.5 h-3.5" aria-hidden="true" />
-                    Aktifkan Preferensi
+                    Atur Prioritas Kamu
                   </button>
                 </div>
               ) : (
@@ -347,12 +356,7 @@ export function ExploreClient({
                     {criteria.map((c) => (
                       <div key={c.code}>
                         <div className="flex items-center justify-between text-[11.5px] mb-1">
-                          <span className="font-semibold text-ink-900">
-                            {c.code} · {c.name}
-                          </span>
-                          <span className="font-mono text-ink-500">
-                            {((bobot[c.code] ?? 0) / 100).toFixed(2)}
-                          </span>
+                          <span className="font-semibold text-ink">{LABEL_PRIORITAS[c.code] ?? c.name}</span>
                         </div>
                         <input
                           type="range"
@@ -361,18 +365,18 @@ export function ExploreClient({
                           step={5}
                           value={bobot[c.code] ?? 0}
                           onChange={(e) => setBobot((prev) => ({ ...prev, [c.code]: Number(e.target.value) }))}
-                          aria-label={`Bobot ${c.name}`}
-                          className="w-full accent-brand-600 cursor-pointer"
+                          aria-label={`Prioritas ${LABEL_PRIORITAS[c.code] ?? c.name}`}
+                          className="w-full accent-skycta cursor-pointer"
                         />
                       </div>
                     ))}
                   </div>
-                  <p className="text-[11px] text-ink-500 mt-2.5">
-                    Total bobot dinormalisasi otomatis menjadi 1.00.
+                  <p className="text-[11px] text-body mt-2.5">
+                    Total prioritas otomatis diseimbangkan agar adil antar pilihan.
                   </p>
                   <button
                     onClick={() => setPreferensi(false)}
-                    className="mt-3 w-full h-9 rounded-lg border border-line text-ink-700 text-[12.5px] font-semibold hover:border-brand-600 hover:text-brand-700 transition-colors cursor-pointer"
+                    className="mt-3 w-full h-9 border border-hairline text-body text-[12.5px] font-semibold hover:border-ink hover:text-ink transition-colors cursor-pointer"
                   >
                     Nonaktifkan
                   </button>
@@ -385,7 +389,7 @@ export function ExploreClient({
             <button
               onClick={resetFilter}
               disabled={isPending}
-              className="bg-white border border-brand-600 text-brand-700 hover:bg-brand-50 rounded-lg text-[13px] font-semibold h-9 w-full cursor-pointer flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50"
+              className="bg-white border border-hairline bg-white text-ink hover:bg-surface text-[13px] font-semibold h-9 w-full cursor-pointer flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50"
             >
               <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
               Reset Filter
@@ -393,7 +397,7 @@ export function ExploreClient({
             <button
               onClick={applyFilter}
               disabled={isPending}
-              className="bg-brand-600 hover:bg-brand-700 text-white rounded-lg text-[13px] font-semibold h-9 w-full cursor-pointer flex items-center justify-center transition-colors disabled:opacity-50"
+              className="bg-skycta hover:bg-skyctahover text-ink text-[13px] font-semibold h-9 w-full cursor-pointer flex items-center justify-center transition-colors disabled:opacity-50"
             >
               {isPending ? "Memuat..." : "Terapkan Filter"}
             </button>
@@ -401,19 +405,19 @@ export function ExploreClient({
         </div>
 
         {/* Highlight di bawah filter */}
-        <div className="mt-4 bg-brand-900 text-white rounded-xl p-5">
-          <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-brand-500">Transparansi</p>
+        <div className="mt-4 bg-dark text-white rounded-xl p-5">
+          <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-skycta">Untukmu</p>
           <h3 className="font-display font-bold text-[15px] mt-2 leading-snug">
-            Bagaimana skor SAW dihitung?
+            Rekomendasi Untukmu
           </h3>
           <p className="text-[12px] text-white/65 leading-relaxed mt-1.5">
-            Matriks keputusan, normalisasi, hingga ranking akhir dibuka untuk publik.
+            12 kos paling cocok versi aplikasi, langsung dari data terbaru.
           </p>
           <Link
-            href="/saw"
-            className="mt-3 inline-flex items-center gap-1.5 text-[12px] font-semibold text-brand-500 hover:text-white transition-colors"
+            href="/rekomendasi"
+            className="mt-3 inline-flex items-center gap-1.5 text-[12px] font-semibold text-skycta hover:text-white transition-colors"
           >
-            Lihat perhitungan →
+            Lihat rekomendasi →
           </Link>
         </div>
       </aside>
@@ -422,23 +426,23 @@ export function ExploreClient({
       <div className="flex-grow w-full min-w-0">
         <div className="flex items-end justify-between gap-3 flex-wrap">
           {preferensi ? (
-            <p className="text-[12.5px] text-ink-500">
-              <span className="font-semibold text-ink-900">{tampil.length} kos</span> diurutkan ulang sesuai
-              bobot preferensimu
+            <p className="text-[12.5px] text-body">
+              <span className="font-semibold text-ink">{tampil.length} kos</span> diurutkan ulang sesuai
+              prioritas kamu
             </p>
           ) : totalCount > 0 ? (
-            <p className="text-[12.5px] text-ink-500">
-              Menampilkan <span className="font-semibold text-ink-900">{first}–{last}</span> dari{" "}
-              <span className="font-semibold text-ink-900">{totalCount}</span> kos
+            <p className="text-[12.5px] text-body">
+              Menampilkan <span className="font-semibold text-ink">{first}–{last}</span> dari{" "}
+              <span className="font-semibold text-ink">{totalCount}</span> kos
             </p>
           ) : (
-            <p className="text-[12.5px] text-ink-500">
+            <p className="text-[12.5px] text-body">
               Tidak ada kos yang cocok dengan filter saat ini.
             </p>
           )}
           {preferensi && (
-            <span className="text-[10px] font-bold uppercase tracking-[0.1em] bg-brand-100 text-brand-700 px-2.5 py-1 rounded-full">
-              Mode Preferensi Aktif
+            <span className="text-[10px] font-bold uppercase tracking-[0.1em] bg-surface text-ink px-2.5 py-1">
+              Prioritas Kamu Aktif
             </span>
           )}
         </div>
@@ -451,32 +455,32 @@ export function ExploreClient({
             variants={gridVariants}
             className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 mt-4"
           >
-            {tampil.map(({ kos, score, rank }) => (
-              <motion.div key={kos.id} variants={gridItem} layout>
-                <KosCard kos={kos} dynamicScore={score} dynamicRank={rank} />
+            {tampil.map(({ kos, score }) => (
+              <motion.div key={kos.id} variants={gridItem} layout className="min-w-0">
+                <KosCard kos={kos} dynamicScore={score} />
               </motion.div>
             ))}
           </motion.div>
         ) : (
-          <div className="flex flex-col items-center justify-center py-20 bg-surface-tint rounded-xl border border-line text-ink-500 mt-4">
+          <div className="flex flex-col items-center justify-center py-20 bg-surface rounded-xl border border-hairline text-body mt-4">
             <MapPin className="w-12 h-12 mb-3 opacity-30" aria-hidden="true" />
-            <p className="font-display font-semibold text-[14px] text-ink-900">Tidak ada kos ditemukan</p>
+            <p className="font-display font-semibold text-[14px] text-ink">Tidak ada kos ditemukan</p>
             <p className="text-xs mt-0.5">Coba ubah filter area, tipe kos, atau harga.</p>
           </div>
         )}
 
-        {/* Pagination (mode ranking SAW) */}
+        {/* Pagination (urutan standar) */}
         {!preferensi && totalPages > 1 && (
-          <div className="flex items-center justify-center gap-2 mt-8 pt-6 border-t border-line">
+          <div className="flex items-center justify-center gap-2 mt-8 pt-6 border-t border-hairline">
             {page > 1 ? (
               <Link
                 href={pageHref(page - 1)}
-                className="h-8 px-3 border border-line bg-white rounded-lg hover:border-brand-600 hover:text-brand-600 text-ink-900 text-[13px] font-semibold flex items-center justify-center cursor-pointer transition-colors"
+                className="h-8 px-3 border border-hairline bg-white hover:border-ink hover:text-ink text-ink text-[13px] font-semibold flex items-center justify-center cursor-pointer transition-colors"
               >
                 ← Prev
               </Link>
             ) : (
-              <span className="h-8 px-3 border border-line bg-white opacity-50 rounded-lg text-ink-500 text-[13px] font-semibold flex items-center justify-center">
+              <span className="h-8 px-3 border border-hairline bg-white opacity-50 text-body text-[13px] font-semibold flex items-center justify-center">
                 ← Prev
               </span>
             )}
@@ -486,12 +490,12 @@ export function ExploreClient({
             {page < totalPages ? (
               <Link
                 href={pageHref(page + 1)}
-                className="h-8 px-3 border border-line bg-white rounded-lg hover:border-brand-600 hover:text-brand-600 text-ink-900 text-[13px] font-semibold flex items-center justify-center cursor-pointer transition-colors"
+                className="h-8 px-3 border border-hairline bg-white hover:border-ink hover:text-ink text-ink text-[13px] font-semibold flex items-center justify-center cursor-pointer transition-colors"
               >
                 Next →
               </Link>
             ) : (
-              <span className="h-8 px-3 border border-line bg-white opacity-50 rounded-lg text-ink-500 text-[13px] font-semibold flex items-center justify-center">
+              <span className="h-8 px-3 border border-hairline bg-white opacity-50 text-body text-[13px] font-semibold flex items-center justify-center">
                 Next →
               </span>
             )}
@@ -507,10 +511,10 @@ function ChipKecil({ label, aktif, onClick }: { label: string; aktif: boolean; o
     <button
       onClick={onClick}
       aria-pressed={aktif}
-      className={`text-[11.5px] font-semibold px-2.5 py-1 rounded-full border transition-colors cursor-pointer ${
+      className={`text-[11.5px] font-semibold px-2.5 py-1 border transition-colors cursor-pointer ${
         aktif
-          ? "border-brand-600 bg-brand-600 text-white"
-          : "border-line bg-white text-ink-700 hover:border-brand-600 hover:text-brand-700"
+          ? "border-ink bg-ink text-white"
+          : "border-hairline bg-white text-body hover:border-ink hover:text-ink"
       }`}
     >
       {label}
@@ -529,16 +533,16 @@ function FilterGroup({
 }) {
   const [open, setOpen] = useState(defaultOpen);
   return (
-    <div className="border-b border-line">
+    <div className="border-b border-hairline">
       <button
         onClick={() => setOpen(!open)}
         aria-expanded={open}
         className="w-full flex items-center justify-between py-3.5 text-left cursor-pointer group"
       >
-        <span className="text-[11px] font-bold uppercase tracking-[0.1em] text-ink-900 group-hover:text-brand-700 transition-colors">
+        <span className="text-[11px] font-bold uppercase tracking-[0.1em] text-ink group-hover:text-skycta transition-colors">
           {title}
         </span>
-        <motion.span animate={{ rotate: open ? 180 : 0 }} transition={{ duration: 0.2 }} className="text-ink-500">
+        <motion.span animate={{ rotate: open ? 180 : 0 }} transition={{ duration: 0.2 }} className="text-body">
           <ChevronDown className="w-4 h-4" aria-hidden="true" />
         </motion.span>
       </button>
@@ -589,16 +593,16 @@ function PaginationNumbers({
             key={idx}
             href={pageHref(p)}
             aria-current={p === page ? "page" : undefined}
-            className={`h-8 w-8 rounded-lg text-[13px] flex items-center justify-center cursor-pointer transition-colors ${
+            className={`h-8 w-8 text-[13px] flex items-center justify-center cursor-pointer transition-colors ${
               p === page
-                ? "bg-brand-600 text-white font-semibold"
-                : "border border-line bg-white hover:border-brand-600 hover:text-brand-600 text-ink-900"
+                ? "bg-ink text-white font-semibold"
+                : "border border-hairline bg-white hover:border-ink hover:text-ink text-ink"
             }`}
           >
             {p}
           </Link>
         ) : (
-          <span key={idx} className="px-1 text-ink-500 text-sm font-semibold select-none">
+          <span key={idx} className="px-1 text-body text-sm font-semibold select-none">
             {p}
           </span>
         )

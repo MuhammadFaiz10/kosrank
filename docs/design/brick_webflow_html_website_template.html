@@ -1,0 +1,1014 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Brick — Webflow HTML Website Template</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            ink: '#111111',
+            surface: '#F6F6F6',
+            skycta: '#42B4FF',
+            skyctahover: '#2AA3F5',
+            bodygray: '#555555',
+            mutedgray: '#888888',
+            hairline: '#E5E5E5',
+          },
+          fontFamily: {
+            sans: ['"Inter"', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      color: #111111;
+      background-color: #FFFFFF;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Subtle hover zoom on property & article images */
+    .img-zoom-wrap img {
+      transition: transform 0.55s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .img-zoom-wrap:hover img {
+      transform: scale(1.04);
+    }
+
+    /* FAQ Accordion */
+    .faq-body {
+      max-height: 0;
+      overflow: hidden;
+      opacity: 0;
+      transition: max-height 0.3s ease, opacity 0.25s ease;
+    }
+    .faq-row.is-open .faq-body {
+      max-height: 180px;
+      opacity: 1;
+    }
+    .faq-row.is-open .faq-plus {
+      transform: rotate(45deg);
+    }
+  </style>
+</head>
+<body class="bg-white text-ink selection:bg-skycta selection:text-ink">
+
+  <!-- Top Navigation Bar (Exact Match to Screenshot) -->
+  <header class="sticky top-0 z-50 bg-white border-b border-hairline">
+    <div class="w-full h-[68px] flex items-center justify-between pl-4 sm:pl-7">
+      <!-- Left: BRICK Brand Logo -->
+      <a href="#home" class="inline-flex items-center gap-2 shrink-0 mr-4 sm:mr-7">
+        <svg class="w-5 h-5 text-ink" viewBox="0 0 20 20" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+          <rect x="2" y="9" width="3.5" height="9" />
+          <rect x="7.5" y="5.5" width="3.5" height="12.5" />
+          <rect x="13" y="2" width="3.5" height="16" />
+        </svg>
+        <span class="font-bold text-[21px] tracking-tight uppercase text-ink">BRICK</span>
+      </a>
+
+      <!-- Center: Wide Rectangular Search Bar -->
+      <form id="navSearchForm" class="hidden md:flex flex-1 max-w-4xl mx-2 items-center bg-[#F4F4F4] h-10 px-4">
+        <input
+          id="navSearchInput"
+          type="text"
+          placeholder="Search house, apartment, villa..."
+          class="w-full bg-transparent text-[13px] text-ink placeholder:text-mutedgray focus:outline-none"
+        />
+        <button type="submit" aria-label="Search" class="text-ink/70 hover:text-ink ml-2">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m1.85-5.15a7 7 0 11-14 0 7 7 0 0114 0z" />
+          </svg>
+        </button>
+      </form>
+
+      <!-- Right: Phone Link + Vertical Divider + Menu Toggle -->
+      <div class="flex items-center h-full shrink-0">
+        <a href="tel:8085550111" class="hidden sm:inline-flex items-center gap-2.5 px-5 lg:px-7 h-full text-[13px] font-medium text-ink hover:bg-surface transition-colors">
+          <svg class="w-4 h-4 text-ink/80" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
+          </svg>
+          <span>(808) 555-0111</span>
+        </a>
+
+        <button
+          id="menuToggleBtn"
+          type="button"
+          class="inline-flex items-center gap-3 px-5 sm:px-7 h-full border-l border-hairline text-[13px] font-medium text-ink hover:bg-surface transition-colors"
+        >
+          <svg class="w-4 h-4 text-ink" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 9h16M4 15h16" />
+          </svg>
+          <span>Menu</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Full-Width Slide-Down Navigation Drawer -->
+    <div id="navDrawer" class="hidden border-t border-hairline bg-white shadow-sm">
+      <div class="max-w-[1280px] mx-auto px-6 py-8 grid md:grid-cols-12 gap-8">
+        <nav class="md:col-span-7 grid grid-cols-2 sm:grid-cols-3 gap-4 text-[15px] font-medium text-ink">
+          <a href="#home" class="drawer-link hover:text-skycta transition-colors">Home</a>
+          <a href="#about" class="drawer-link hover:text-skycta transition-colors">About</a>
+          <a href="#properties" class="drawer-link hover:text-skycta transition-colors">Properties</a>
+          <a href="#news" class="drawer-link hover:text-skycta transition-colors">News</a>
+          <a href="#services" class="drawer-link hover:text-skycta transition-colors">Services</a>
+          <a href="#contact" class="drawer-link hover:text-skycta transition-colors">Contact us</a>
+        </nav>
+        <div class="md:col-span-5 md:border-l md:border-hairline md:pl-8 space-y-1.5 text-sm text-bodygray">
+          <p class="text-ink font-medium">Brick, 6391 Elgin St. Celina, Delaware 10299</p>
+          <p><a href="mailto:hello@brick.io" class="hover:text-ink">hello@brick.io</a></p>
+          <p><a href="tel:2395550108" class="hover:text-ink">(239) 555-0108</a></p>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- 1. Hero Section (Full-Bleed Bedroom Interior + Outlined Button + White Search Card) -->
+  <section id="home" class="relative w-full min-h-[680px] lg:min-h-[760px] flex items-center overflow-hidden">
+    <!-- Background Photo -->
+    <img
+      src="https://images.unsplash.com/photo-1616594039964-ae9021a400a0?auto=format&fit=crop&w=2000&q=85"
+      alt="Sunlit modern bedroom overlooking city skyline and greenery"
+      class="absolute inset-0 w-full h-full object-cover object-center"
+    />
+    <!-- Subtle Left-to-Right Dark Gradient Overlay for Crisp White Text -->
+    <div
+      class="absolute inset-0"
+      style="background: linear-gradient(90deg, rgba(20, 18, 15, 0.56) 0%, rgba(20, 18, 15, 0.34) 48%, rgba(20, 18, 15, 0.12) 100%);"
+    ></div>
+
+    <!-- Hero Content Container -->
+    <div class="relative z-10 w-full max-w-[1280px] mx-auto px-6 sm:px-10 lg:px-14 py-16 lg:py-24">
+      <div class="max-w-[540px]">
+        <h1 class="text-white text-[2.35rem] sm:text-[3.25rem] lg:text-[3.65rem] font-medium leading-[1.13] tracking-[-0.02em]">
+          Building Excellence in Real Estate Dynamics
+        </h1>
+
+        <p class="text-white/90 text-[14.5px] sm:text-[15.5px] leading-[1.65] mt-5 max-w-[470px]">
+          Where we redefine the essence of luxurious living through a seamless blend of masterful construction and architectural opulence.
+        </p>
+
+        <!-- Outlined Rectangular CTA Button -->
+        <div class="mt-8">
+          <a
+            href="#properties"
+            class="inline-flex items-center gap-3 px-6 py-3.5 border border-white/60 text-white text-[13.5px] font-medium hover:bg-white hover:text-ink transition-colors"
+          >
+            <span>Explore Properties</span>
+            <span aria-hidden="true">→</span>
+          </a>
+        </div>
+
+        <!-- Floating Sharp-Cornered White Search Card -->
+        <div class="mt-11 bg-white p-6 sm:p-8 max-w-[465px] shadow-[0_20px_50px_rgba(0,0,0,0.16)]">
+          <form id="heroSearchForm" class="space-y-5">
+            <div class="flex items-center gap-3 pb-3 border-b border-hairline">
+              <svg class="w-4 h-4 text-ink/75 shrink-0" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 21c4.418-4.2 7-7.582 7-11a7 7 0 10-14 0c0 3.418 2.582 6.8 7 11z" />
+                <circle cx="12" cy="10" r="2.5" />
+              </svg>
+              <input
+                id="heroSearchInput"
+                type="text"
+                placeholder="Search house, apartment, villa..."
+                class="w-full text-[13px] text-ink placeholder:text-mutedgray focus:outline-none bg-transparent"
+              />
+            </div>
+
+            <button
+              type="submit"
+              class="w-full bg-skycta hover:bg-skyctahover text-ink text-[13.5px] font-medium py-3.5 px-6 transition-colors cursor-pointer"
+            >
+              Search Property
+            </button>
+          </form>
+
+          <!-- Bottom Inline Stats inside White Card -->
+          <div class="mt-6 pt-1 flex flex-wrap items-center gap-x-6 gap-y-2 text-[12.5px] font-medium text-ink">
+            <div class="inline-flex items-center gap-2">
+              <svg class="w-4 h-4 text-ink/75" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 21h18M5 21V7l7-4v18M19 21V11l-7-4" />
+              </svg>
+              <span>12k Listed Properties</span>
+            </div>
+            <div class="inline-flex items-center gap-2">
+              <svg class="w-4 h-4 text-ink/75" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 17l6-6 4 4 8-8M14 7h7v7" />
+              </svg>
+              <span>20+ Years of Experience</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. About Asymmetric Two-Row Editorial Section -->
+  <section id="about" class="py-20 lg:py-28 bg-white border-b border-hairline">
+    <div class="max-w-[1280px] mx-auto px-6 sm:px-10 lg:px-14 space-y-20 lg:space-y-28">
+      <!-- Row 1 -->
+      <div class="grid lg:grid-cols-12 gap-10 lg:gap-16 items-center">
+        <div class="lg:col-span-5">
+          <div class="overflow-hidden aspect-[4/4.2] bg-surface">
+            <img
+              src="https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1000&q=85"
+              alt="Modern luxury living room"
+              class="w-full h-full object-cover"
+            />
+          </div>
+        </div>
+        <div class="lg:col-span-7 space-y-6">
+          <p class="text-xs uppercase tracking-[0.12em] text-mutedgray font-medium">Living well, loving comfort</p>
+          <h2 class="text-3xl sm:text-4xl lg:text-[2.65rem] font-medium leading-[1.18] tracking-[-0.02em] text-ink">
+            Where every moment is crafted for ultimate well-being and joy.
+          </h2>
+          <div class="pt-2">
+            <a
+              href="#contact"
+              class="inline-flex items-center gap-3 px-6 py-3.5 border border-ink text-ink text-[13.5px] font-medium hover:bg-ink hover:text-white transition-colors"
+            >
+              <span>About us</span>
+              <span aria-hidden="true">→</span>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Row 2 -->
+      <div class="grid lg:grid-cols-12 gap-10 lg:gap-16 items-center">
+        <div class="lg:col-span-5 space-y-5 order-2 lg:order-1">
+          <h3 class="text-2xl sm:text-3xl font-medium leading-snug tracking-[-0.015em] text-ink">
+            Building excellence in real estate dynamics
+          </h3>
+          <p class="text-[15px] text-bodygray leading-[1.7]">
+            Explore the intersection of innovation, sustainability, and excellence in construction, solar power, and property development. Experience the synergy of engineering, solar power, and industry dynamics.
+          </p>
+        </div>
+        <div class="lg:col-span-7 order-1 lg:order-2">
+          <div class="overflow-hidden aspect-[16/10] bg-surface">
+            <img
+              src="https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=1200&q=85"
+              alt="Contemporary residence exterior"
+              class="w-full h-full object-cover"
+            />
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. Popular Properties ("Stylish Comfort") -->
+  <section class="py-20 lg:py-28 bg-surface/60 border-b border-hairline">
+    <div class="max-w-[1280px] mx-auto px-6 sm:px-10 lg:px-14">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-6 mb-12">
+        <div>
+          <p class="text-xs uppercase tracking-[0.12em] text-mutedgray font-medium">Stylish Comfort</p>
+          <h2 class="text-3xl sm:text-4xl lg:text-[2.5rem] font-medium tracking-[-0.02em] text-ink mt-2">
+            Popular Properties
+          </h2>
+        </div>
+        <a
+          href="#properties"
+          class="inline-flex items-center gap-3 px-6 py-3.5 border border-ink text-ink text-[13.5px] font-medium hover:bg-ink hover:text-white transition-colors self-start sm:self-auto"
+        >
+          <span>View All Properties</span>
+          <span aria-hidden="true">→</span>
+        </a>
+      </div>
+
+      <!-- 2x2 Grid -->
+      <div class="grid md:grid-cols-2 gap-8">
+        <article class="img-zoom-wrap bg-white border border-hairline overflow-hidden">
+          <div class="relative aspect-[16/10] overflow-hidden bg-surface">
+            <img src="https://images.unsplash.com/photo-1613490493576-7fde63acd811?auto=format&fit=crop&w=1000&q=85" alt="Elysian Heights Residences" class="w-full h-full object-cover" />
+            <span class="absolute top-4 left-4 px-3 py-1 bg-white text-ink text-xs font-medium">Sale</span>
+          </div>
+          <div class="p-6 sm:p-7">
+            <div class="flex items-baseline justify-between gap-4">
+              <h3 class="font-semibold text-lg sm:text-xl text-ink">Elysian Heights Residences</h3>
+              <span class="font-semibold text-base sm:text-lg text-ink">$199,000</span>
+            </div>
+            <p class="text-sm text-bodygray mt-2">Discover the epitome of luxury living with our exclusive condos.</p>
+          </div>
+        </article>
+
+        <article class="img-zoom-wrap bg-white border border-hairline overflow-hidden">
+          <div class="relative aspect-[16/10] overflow-hidden bg-surface">
+            <img src="https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1000&q=85" alt="Elite Haven Estates" class="w-full h-full object-cover" />
+            <span class="absolute top-4 left-4 px-3 py-1 bg-white text-ink text-xs font-medium">Sale</span>
+          </div>
+          <div class="p-6 sm:p-7">
+            <div class="flex items-baseline justify-between gap-4">
+              <h3 class="font-semibold text-lg sm:text-xl text-ink">Elite Haven Estates</h3>
+              <span class="font-semibold text-base sm:text-lg text-ink">$150,000</span>
+            </div>
+            <p class="text-sm text-bodygray mt-2">Discover sophistication and comfort at Elite Haven Estates.</p>
+          </div>
+        </article>
+
+        <article class="img-zoom-wrap bg-white border border-hairline overflow-hidden">
+          <div class="relative aspect-[16/10] overflow-hidden bg-surface">
+            <img src="https://images.unsplash.com/photo-1600566753190-17f0baa2a6c3?auto=format&fit=crop&w=1000&q=85" alt="Azure Shores Retreat" class="w-full h-full object-cover" />
+            <span class="absolute top-4 left-4 px-3 py-1 bg-white text-ink text-xs font-medium">Sale</span>
+          </div>
+          <div class="p-6 sm:p-7">
+            <div class="flex items-baseline justify-between gap-4">
+              <h3 class="font-semibold text-lg sm:text-xl text-ink">Azure Shores Retreat</h3>
+              <span class="font-semibold text-base sm:text-lg text-ink">$189,990</span>
+            </div>
+            <p class="text-sm text-bodygray mt-2">Discover paradise at Azure Shores Retreat. Escape to serenity.</p>
+          </div>
+        </article>
+
+        <article class="img-zoom-wrap bg-white border border-hairline overflow-hidden">
+          <div class="relative aspect-[16/10] overflow-hidden bg-surface">
+            <img src="https://images.unsplash.com/photo-1600047509807-ba8f99d2cdde?auto=format&fit=crop&w=1000&q=85" alt="Urban Vista Residences" class="w-full h-full object-cover" />
+            <span class="absolute top-4 left-4 px-3 py-1 bg-skycta text-ink text-xs font-medium">Rent</span>
+          </div>
+          <div class="p-6 sm:p-7">
+            <div class="flex items-baseline justify-between gap-4">
+              <h3 class="font-semibold text-lg sm:text-xl text-ink">Urban Vista Residences</h3>
+              <span class="font-semibold text-base sm:text-lg text-ink">$650.00 <span class="text-xs font-normal text-bodygray">/month</span></span>
+            </div>
+            <p class="text-sm text-bodygray mt-2">Experience modern living at its finest with Urban Vista Residences</p>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. What We Do ("Inspiration") -->
+  <section id="services" class="py-20 lg:py-28 bg-white border-b border-hairline">
+    <div class="max-w-[1280px] mx-auto px-6 sm:px-10 lg:px-14">
+      <div class="mb-12">
+        <p class="text-xs uppercase tracking-[0.12em] text-mutedgray font-medium">Inspiration</p>
+        <h2 class="text-3xl sm:text-4xl lg:text-[2.5rem] font-medium tracking-[-0.02em] text-ink mt-2">
+          What We Do
+        </h2>
+      </div>
+
+      <div class="grid md:grid-cols-3 gap-7">
+        <div class="p-8 border border-hairline bg-white space-y-5">
+          <div class="w-11 h-11 bg-surface flex items-center justify-center text-ink">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 5h6v6H4V5zm10 0h6v6h-6V5zM4 15h6v6H4v-6zm10 0h6v6h-6v-6z"/></svg>
+          </div>
+          <h3 class="font-semibold text-xl text-ink">Innovative Design</h3>
+          <p class="text-sm text-bodygray leading-relaxed">
+            We redefine spaces, harmonizing form and function to create environments that inspire and elevate.
+          </p>
+        </div>
+
+        <div class="p-8 border border-hairline bg-white space-y-5">
+          <div class="w-11 h-11 bg-surface flex items-center justify-center text-ink">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5"/></svg>
+          </div>
+          <h3 class="font-semibold text-xl text-ink">Precision Construction</h3>
+          <p class="text-sm text-bodygray leading-relaxed">
+            Every project, a testament to meticulous execution, durability, and unmatched craftsmanship.
+          </p>
+        </div>
+
+        <div class="p-8 border border-hairline bg-white space-y-5">
+          <div class="w-11 h-11 bg-surface flex items-center justify-center text-ink">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+          </div>
+          <h3 class="font-semibold text-xl text-ink">Future-Forward Living</h3>
+          <p class="text-sm text-bodygray leading-relaxed">
+            At Brick with cutting-edge tech and sustainable practices, we shape spaces that evolve with you.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. Latest Properties ("New Arrivals") with Interactive Search Filtering -->
+  <section id="properties" class="py-20 lg:py-28 bg-surface/60 border-b border-hairline">
+    <div class="max-w-[1280px] mx-auto px-6 sm:px-10 lg:px-14">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-6 mb-12">
+        <div>
+          <p class="text-xs uppercase tracking-[0.12em] text-mutedgray font-medium">New Arrivals</p>
+          <h2 class="text-3xl sm:text-4xl lg:text-[2.5rem] font-medium tracking-[-0.02em] text-ink mt-2">
+            Latest Properties
+          </h2>
+          <p id="searchFeedback" class="hidden text-sm text-bodygray mt-2"></p>
+        </div>
+        <div class="flex items-center gap-3">
+          <button
+            id="resetFilterBtn"
+            type="button"
+            class="hidden px-4 py-3 border border-hairline bg-white text-xs font-medium text-ink hover:bg-surface"
+          >
+            Clear Search
+          </button>
+          <a
+            href="#properties"
+            class="inline-flex items-center gap-3 px-6 py-3.5 border border-ink text-ink text-[13.5px] font-medium hover:bg-ink hover:text-white transition-colors"
+          >
+            <span>View All Properties</span>
+            <span aria-hidden="true">→</span>
+          </a>
+        </div>
+      </div>
+
+      <!-- 3x2 Latest Properties Grid -->
+      <div id="latestPropertiesGrid" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-7">
+        <article data-keywords="opulent grove estates house villa rent" class="property-item img-zoom-wrap bg-white border border-hairline overflow-hidden">
+          <div class="relative aspect-[4/3] overflow-hidden bg-surface">
+            <img src="https://images.unsplash.com/photo-1600585154526-990dced4db0d?auto=format&fit=crop&w=800&q=85" alt="Opulent Grove Estates" class="w-full h-full object-cover" />
+            <span class="absolute top-3.5 left-3.5 px-3 py-1 bg-skycta text-ink text-xs font-medium">Rent</span>
+          </div>
+          <div class="p-5">
+            <h3 class="font-semibold text-base text-ink">Opulent Grove Estates</h3>
+            <p class="font-semibold text-sm text-ink mt-1">$750.00 <span class="text-xs font-normal text-bodygray">/month</span></p>
+          </div>
+        </article>
+
+        <article data-keywords="elysian heights residences apartment condo sale" class="property-item img-zoom-wrap bg-white border border-hairline overflow-hidden">
+          <div class="relative aspect-[4/3] overflow-hidden bg-surface">
+            <img src="https://images.unsplash.com/photo-1613490493576-7fde63acd811?auto=format&fit=crop&w=800&q=85" alt="Elysian Heights Residences" class="w-full h-full object-cover" />
+            <span class="absolute top-3.5 left-3.5 px-3 py-1 bg-white text-ink text-xs font-medium">Sale</span>
+          </div>
+          <div class="p-5">
+            <h3 class="font-semibold text-base text-ink">Elysian Heights Residences</h3>
+            <p class="font-semibold text-sm text-ink mt-1">$199,000</p>
+          </div>
+        </article>
+
+        <article data-keywords="elite haven estates house villa sale" class="property-item img-zoom-wrap bg-white border border-hairline overflow-hidden">
+          <div class="relative aspect-[4/3] overflow-hidden bg-surface">
+            <img src="https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=800&q=85" alt="Elite Haven Estates" class="w-full h-full object-cover" />
+            <span class="absolute top-3.5 left-3.5 px-3 py-1 bg-white text-ink text-xs font-medium">Sale</span>
+          </div>
+          <div class="p-5">
+            <h3 class="font-semibold text-base text-ink">Elite Haven Estates</h3>
+            <p class="font-semibold text-sm text-ink mt-1">$150,000</p>
+          </div>
+        </article>
+
+        <article data-keywords="azure shores retreat villa house sale" class="property-item img-zoom-wrap bg-white border border-hairline overflow-hidden">
+          <div class="relative aspect-[4/3] overflow-hidden bg-surface">
+            <img src="https://images.unsplash.com/photo-1600566753190-17f0baa2a6c3?auto=format&fit=crop&w=800&q=85" alt="Azure Shores Retreat" class="w-full h-full object-cover" />
+            <span class="absolute top-3.5 left-3.5 px-3 py-1 bg-white text-ink text-xs font-medium">Sale</span>
+          </div>
+          <div class="p-5">
+            <h3 class="font-semibold text-base text-ink">Azure Shores Retreat</h3>
+            <p class="font-semibold text-sm text-ink mt-1">$189,990</p>
+          </div>
+        </article>
+
+        <article data-keywords="heritage homestead house sale" class="property-item img-zoom-wrap bg-white border border-hairline overflow-hidden">
+          <div class="relative aspect-[4/3] overflow-hidden bg-surface">
+            <img src="https://images.unsplash.com/photo-1564013799919-ab600027ffc6?auto=format&fit=crop&w=800&q=85" alt="Heritage Homestead" class="w-full h-full object-cover" />
+            <span class="absolute top-3.5 left-3.5 px-3 py-1 bg-white text-ink text-xs font-medium">Sale</span>
+          </div>
+          <div class="p-5">
+            <h3 class="font-semibold text-base text-ink">Heritage Homestead</h3>
+            <p class="font-semibold text-sm text-ink mt-1">$124,900</p>
+          </div>
+        </article>
+
+        <article data-keywords="majestic heights homes apartment house rent" class="property-item img-zoom-wrap bg-white border border-hairline overflow-hidden">
+          <div class="relative aspect-[4/3] overflow-hidden bg-surface">
+            <img src="https://images.unsplash.com/photo-1600573472592-401b489a3cdc?auto=format&fit=crop&w=800&q=85" alt="Majestic Heights Homes" class="w-full h-full object-cover" />
+            <span class="absolute top-3.5 left-3.5 px-3 py-1 bg-skycta text-ink text-xs font-medium">Rent</span>
+          </div>
+          <div class="p-5">
+            <h3 class="font-semibold text-base text-ink">Majestic Heights Homes</h3>
+            <p class="font-semibold text-sm text-ink mt-1">$1400.00 <span class="text-xs font-normal text-bodygray">/month</span></p>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. Testimonials -->
+  <section class="py-20 lg:py-28 bg-white border-b border-hairline">
+    <div class="max-w-[1280px] mx-auto px-6 sm:px-10 lg:px-14 space-y-12">
+      <div class="p-8 sm:p-10 border border-hairline bg-surface/50 flex flex-col lg:flex-row lg:items-center justify-between gap-8">
+        <div class="space-y-3 max-w-3xl">
+          <h2 class="text-2xl sm:text-3xl font-medium tracking-[-0.02em] text-ink leading-tight">
+            I appreciate ComfortLux's commitment to sustainability.
+          </h2>
+          <p class="text-sm sm:text-[15px] text-bodygray leading-relaxed">
+            Sustainable living at its best. The eco-friendly features and green initiatives align perfectly with my values, making it a choice for responsible living.
+          </p>
+        </div>
+        <a
+          href="#contact"
+          class="inline-flex items-center gap-3 px-6 py-3.5 border border-ink text-ink text-[13.5px] font-medium hover:bg-ink hover:text-white transition-colors shrink-0 self-start lg:self-center"
+        >
+          <span>All Reviews</span>
+          <span aria-hidden="true">→</span>
+        </a>
+      </div>
+
+      <!-- 3x2 Review Cards -->
+      <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div class="p-7 border border-hairline bg-white flex flex-col justify-between space-y-6">
+          <p class="text-sm text-bodygray leading-relaxed">
+            Finding a family-friendly Lux. residence was a challenge until we discovered this place. Spacious layouts & kid-friendly amenities make it the perfect home for us. The luxury is redefined in every corner, from the elegant interiors to the breathtaking views.
+          </p>
+          <div class="flex items-center gap-3.5 pt-4 border-t border-hairline">
+            <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&q=80" alt="Leslie Alexander" class="w-10 h-10 rounded-full object-cover" />
+            <div>
+              <h4 class="font-semibold text-sm text-ink">Leslie Alexander</h4>
+              <p class="text-xs text-mutedgray">Harmony Pediatrics</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="p-7 border border-hairline bg-white flex flex-col justify-between space-y-6">
+          <p class="text-sm text-bodygray leading-relaxed">
+            ComfortLux is my urban paradise. The strategic location, combined with the luxurious living spaces, creates a haven in the midst of the bustling city life. Choosing ComfortLux was more than a decision; it was a lifestyle upgrade.
+          </p>
+          <div class="flex items-center gap-3.5 pt-4 border-t border-hairline">
+            <img src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=150&q=80" alt="Cameron Williamson" class="w-10 h-10 rounded-full object-cover" />
+            <div>
+              <h4 class="font-semibold text-sm text-ink">Cameron Williamson</h4>
+              <p class="text-xs text-mutedgray">MetroFinance Group</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="p-7 border border-hairline bg-white flex flex-col justify-between space-y-6">
+          <p class="text-sm text-bodygray leading-relaxed">
+            The attention to detail in design, the community atmosphere, and the overall living experience at ComfortLux have made it the best decision I've made. ComfortLux was a decision that has elevated my lifestyle in ways I hadn't imagined.
+          </p>
+          <div class="flex items-center gap-3.5 pt-4 border-t border-hairline">
+            <img src="https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=150&q=80" alt="Savannah Nguyen" class="w-10 h-10 rounded-full object-cover" />
+            <div>
+              <h4 class="font-semibold text-sm text-ink">Savannah Nguyen</h4>
+              <p class="text-xs text-mutedgray">TechSolutions Inc.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="p-7 border border-hairline bg-white flex flex-col justify-between space-y-6">
+          <p class="text-sm text-bodygray leading-relaxed">
+            The combination of serenity in the surroundings and the touch of luxury in every detail creates a unique and peaceful living experience. ComfortLux was the perfect decision for a lifestyle that seamlessly blends luxury with serenity.
+          </p>
+          <div class="flex items-center gap-3.5 pt-4 border-t border-hairline">
+            <img src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=150&q=80" alt="Marvin McKinney" class="w-10 h-10 rounded-full object-cover" />
+            <div>
+              <h4 class="font-semibold text-sm text-ink">Marvin McKinney</h4>
+              <p class="text-xs text-mutedgray">Wanderlust Ventures</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="p-7 border border-hairline bg-white flex flex-col justify-between space-y-6">
+          <p class="text-sm text-bodygray leading-relaxed">
+            The integration of smart home features by Brick has made our lives so much more convenient. Living in a technologically advanced space is truly a luxury. It's the epitome of convenience in the heart of our home.
+          </p>
+          <div class="flex items-center gap-3.5 pt-4 border-t border-hairline">
+            <img src="https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=150&q=80" alt="Darlene Robertson" class="w-10 h-10 rounded-full object-cover" />
+            <div>
+              <h4 class="font-semibold text-sm text-ink">Darlene Robertson</h4>
+              <p class="text-xs text-mutedgray">DesignCraft Studios</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="p-7 border border-hairline bg-white flex flex-col justify-between space-y-6">
+          <p class="text-sm text-bodygray leading-relaxed">
+            Living in a Brick-built home has not only provided comfort but also a sense of tranquility. The attention to structural integrity aligns with my standards in the medical field. Living in a smart home has truly elevated our lifestyle. Fantastic work!
+          </p>
+          <div class="flex items-center gap-3.5 pt-4 border-t border-hairline">
+            <img src="https://images.unsplash.com/photo-1580489944761-15a19d654956?auto=format&fit=crop&w=150&q=80" alt="Brooklyn Simmons" class="w-10 h-10 rounded-full object-cover" />
+            <div>
+              <h4 class="font-semibold text-sm text-ink">Brooklyn Simmons</h4>
+              <p class="text-xs text-mutedgray">Serenity Solutions</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7. Achievements & Construction Banner -->
+  <section class="py-20 lg:py-28 bg-surface/60 border-b border-hairline">
+    <div class="max-w-[1280px] mx-auto px-6 sm:px-10 lg:px-14 space-y-12">
+      <div class="max-w-2xl">
+        <h2 class="text-3xl sm:text-4xl font-medium leading-tight tracking-[-0.02em] text-ink">
+          Our successful projects are each a testament to our commitment
+        </h2>
+      </div>
+
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-5">
+        <div class="p-6 border border-hairline bg-white">
+          <div class="font-semibold text-2xl text-ink">12k</div>
+          <div class="text-xs sm:text-sm text-bodygray mt-1">Listed Properties</div>
+        </div>
+        <div class="p-6 border border-hairline bg-white">
+          <div class="font-semibold text-2xl text-ink">20+</div>
+          <div class="text-xs sm:text-sm text-bodygray mt-1">Years of Experience</div>
+        </div>
+        <div class="p-6 border border-hairline bg-white">
+          <div class="font-semibold text-2xl text-ink">98%</div>
+          <div class="text-xs sm:text-sm text-bodygray mt-1">Customer Satisfaction</div>
+        </div>
+        <div class="p-6 border border-hairline bg-white">
+          <div class="font-semibold text-2xl text-ink">35+</div>
+          <div class="text-xs sm:text-sm text-bodygray mt-1">Awards Gained</div>
+        </div>
+      </div>
+
+      <div class="bg-ink text-white p-8 sm:p-12 grid lg:grid-cols-12 gap-8 items-center">
+        <div class="lg:col-span-6 space-y-6">
+          <h3 class="text-2xl sm:text-3xl lg:text-4xl font-medium leading-tight">
+            Exploring Our Unparalleled Construction Achievements
+          </h3>
+          <div>
+            <a
+              href="#contact"
+              class="inline-flex items-center gap-3 px-6 py-3.5 bg-skycta hover:bg-skyctahover text-ink text-[13.5px] font-medium transition-colors"
+            >
+              <span>Explore Projects</span>
+              <span aria-hidden="true">→</span>
+            </a>
+          </div>
+        </div>
+        <div class="lg:col-span-6">
+          <div class="overflow-hidden aspect-[16/10]">
+            <img src="https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=1000&q=85" alt="Architectural construction project" class="w-full h-full object-cover" />
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 8. News & Articles ("New Update") -->
+  <section id="news" class="py-20 lg:py-28 bg-white border-b border-hairline">
+    <div class="max-w-[1280px] mx-auto px-6 sm:px-10 lg:px-14">
+      <div class="mb-12">
+        <p class="text-xs uppercase tracking-[0.12em] text-mutedgray font-medium">New Update</p>
+        <h2 class="text-3xl sm:text-4xl lg:text-[2.5rem] font-medium tracking-[-0.02em] text-ink mt-2">
+          News & Articles
+        </h2>
+      </div>
+
+      <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        <article class="img-zoom-wrap border border-hairline bg-white flex flex-col">
+          <div class="aspect-[16/10] overflow-hidden bg-surface">
+            <img src="https://images.unsplash.com/photo-1558002038-1055907df827?auto=format&fit=crop&w=700&q=80" alt="Smart homes" class="w-full h-full object-cover" />
+          </div>
+          <div class="p-5 flex-1 flex flex-col justify-between space-y-5">
+            <h3 class="font-semibold text-base text-ink leading-snug">
+              Examining the rise of smart homes & their impact on real estate.
+            </h3>
+            <div class="flex items-center justify-between text-xs text-mutedgray pt-3 border-t border-hairline">
+              <span>Dec 2, 2023</span>
+              <span>8 Min</span>
+            </div>
+          </div>
+        </article>
+
+        <article class="img-zoom-wrap border border-hairline bg-white flex flex-col">
+          <div class="aspect-[16/10] overflow-hidden bg-surface">
+            <img src="https://images.unsplash.com/photo-1503387762-592deb58ef4e?auto=format&fit=crop&w=700&q=80" alt="Behind the scenes" class="w-full h-full object-cover" />
+          </div>
+          <div class="p-5 flex-1 flex flex-col justify-between space-y-5">
+            <h3 class="font-semibold text-base text-ink leading-snug">
+              A behind-the-scenes look at brick's latest projects
+            </h3>
+            <div class="flex items-center justify-between text-xs text-mutedgray pt-3 border-t border-hairline">
+              <span>Dec 2, 2023</span>
+              <span>6 Min</span>
+            </div>
+          </div>
+        </article>
+
+        <article class="img-zoom-wrap border border-hairline bg-white flex flex-col">
+          <div class="aspect-[16/10] overflow-hidden bg-surface">
+            <img src="https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=700&q=80" alt="Property renovation" class="w-full h-full object-cover" />
+          </div>
+          <div class="p-5 flex-1 flex flex-col justify-between space-y-5">
+            <h3 class="font-semibold text-base text-ink leading-snug">
+              Discover the latest trends and techniques in property renovation.
+            </h3>
+            <div class="flex items-center justify-between text-xs text-mutedgray pt-3 border-t border-hairline">
+              <span>Nov 30, 2023</span>
+              <span>4 Min</span>
+            </div>
+          </div>
+        </article>
+
+        <article class="img-zoom-wrap border border-hairline bg-white flex flex-col">
+          <div class="aspect-[16/10] overflow-hidden bg-surface">
+            <img src="https://images.unsplash.com/photo-1600607687644-c7171b42498f?auto=format&fit=crop&w=700&q=80" alt="Inclusive design" class="w-full h-full object-cover" />
+          </div>
+          <div class="p-5 flex-1 flex flex-col justify-between space-y-5">
+            <h3 class="font-semibold text-base text-ink leading-snug">
+              Examining the importance of inclusive design in architecture and construction.
+            </h3>
+            <div class="flex items-center justify-between text-xs text-mutedgray pt-3 border-t border-hairline">
+              <span>Nov 30, 2023</span>
+              <span>6 Min</span>
+            </div>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- 9. Frequently Asked Questions -->
+  <section class="py-20 lg:py-28 bg-surface/60 border-b border-hairline">
+    <div class="max-w-[1280px] mx-auto px-6 sm:px-10 lg:px-14">
+      <div class="grid lg:grid-cols-12 gap-12">
+        <div class="lg:col-span-5">
+          <p class="text-xs uppercase tracking-[0.12em] text-mutedgray font-medium">Faq's</p>
+          <h2 class="text-3xl sm:text-4xl font-medium tracking-[-0.02em] text-ink mt-2">
+            Frequently Asked Questions
+          </h2>
+        </div>
+
+        <div class="lg:col-span-7 divide-y divide-hairline border-y border-hairline bg-white px-6">
+          <div class="faq-row is-open py-5">
+            <button type="button" class="faq-btn w-full flex items-center justify-between gap-4 text-left">
+              <span class="font-semibold text-base sm:text-lg text-ink">Does Brick offer consultation for real estate projects?</span>
+              <span class="faq-plus text-xl text-ink transition-transform duration-200">+</span>
+            </button>
+            <div class="faq-body">
+              <p class="pt-3 text-sm text-bodygray leading-relaxed">
+                Yes, we provide personalized consultations to understand your real estate needs and offer tailored solutions.
+              </p>
+            </div>
+          </div>
+
+          <div class="faq-row py-5">
+            <button type="button" class="faq-btn w-full flex items-center justify-between gap-4 text-left">
+              <span class="font-semibold text-base sm:text-lg text-ink">What is Brick's expertise?</span>
+              <span class="faq-plus text-xl text-ink transition-transform duration-200">+</span>
+            </button>
+            <div class="faq-body">
+              <p class="pt-3 text-sm text-bodygray leading-relaxed">
+                Brick specializes in architectural design, construction, renovation, and real estate development. We focus on crafting exceptional living and working spaces.
+              </p>
+            </div>
+          </div>
+
+          <div class="faq-row py-5">
+            <button type="button" class="faq-btn w-full flex items-center justify-between gap-4 text-left">
+              <span class="font-semibold text-base sm:text-lg text-ink">What types of properties does Brick develop?</span>
+              <span class="faq-plus text-xl text-ink transition-transform duration-200">+</span>
+            </button>
+            <div class="faq-body">
+              <p class="pt-3 text-sm text-bodygray leading-relaxed">
+                Brick specializes in crafting residential and commercial properties, including luxury apartments, office spaces, and more.
+              </p>
+            </div>
+          </div>
+
+          <div class="faq-row py-5">
+            <button type="button" class="faq-btn w-full flex items-center justify-between gap-4 text-left">
+              <span class="font-semibold text-base sm:text-lg text-ink">Can I customize the design of my home with Brick?</span>
+              <span class="faq-plus text-xl text-ink transition-transform duration-200">+</span>
+            </button>
+            <div class="faq-body">
+              <p class="pt-3 text-sm text-bodygray leading-relaxed">
+                Absolutely! We offer customizable design solutions to ensure your space reflects your unique style and preferences.
+              </p>
+            </div>
+          </div>
+
+          <div class="faq-row py-5">
+            <button type="button" class="faq-btn w-full flex items-center justify-between gap-4 text-left">
+              <span class="font-semibold text-base sm:text-lg text-ink">What payment options does Brick offer for property purchases?</span>
+              <span class="faq-plus text-xl text-ink transition-transform duration-200">+</span>
+            </button>
+            <div class="faq-body">
+              <p class="pt-3 text-sm text-bodygray leading-relaxed">
+                We offer flexible payment plans. Please contact our sales team to discuss available options.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 10. Contact & Agents Split -->
+  <section id="contact" class="py-20 lg:py-28 bg-white">
+    <div class="max-w-[1280px] mx-auto px-6 sm:px-10 lg:px-14">
+      <div class="grid lg:grid-cols-12 gap-12 items-start">
+        <div class="lg:col-span-6 space-y-8">
+          <h2 class="text-3xl sm:text-4xl font-medium leading-tight tracking-[-0.02em] text-ink">
+            Let's discuss join the conversation today!
+          </h2>
+
+          <div class="space-y-4">
+            <div class="p-4 border border-hairline bg-white flex items-center gap-4">
+              <img src="https://images.unsplash.com/photo-1573497019940-1c28c88b4f3e?auto=format&fit=crop&w=200&q=80" alt="Esther Howards" class="w-16 h-16 object-cover shrink-0" />
+              <div>
+                <h3 class="font-semibold text-base text-ink">Esther Howards</h3>
+                <p class="text-xs text-bodygray mt-1">(229) 555-0109</p>
+                <a href="mailto:esther@gmail.com" class="text-xs text-bodygray hover:text-ink">esther@gmail.com</a>
+              </div>
+            </div>
+
+            <div class="p-4 border border-hairline bg-white flex items-center gap-4">
+              <img src="https://images.unsplash.com/photo-1580489944761-15a19d654956?auto=format&fit=crop&w=200&q=80" alt="Bessie Cooper" class="w-16 h-16 object-cover shrink-0" />
+              <div>
+                <h3 class="font-semibold text-base text-ink">Bessie Cooper</h3>
+                <p class="text-xs text-bodygray mt-1">(229) 555-0109</p>
+                <a href="mailto:bessie@gmail.com" class="text-xs text-bodygray hover:text-ink">bessie@gmail.com</a>
+              </div>
+            </div>
+
+            <div class="p-4 border border-hairline bg-white flex items-center gap-4">
+              <img src="https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?auto=format&fit=crop&w=200&q=80" alt="Cameron" class="w-16 h-16 object-cover shrink-0" />
+              <div>
+                <h3 class="font-semibold text-base text-ink">Cameron</h3>
+                <p class="text-xs text-bodygray mt-1">(209) 555-0104</p>
+                <a href="mailto:cameron@gmail.com" class="text-xs text-bodygray hover:text-ink">cameron@gmail.com</a>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-6">
+          <div class="p-8 sm:p-10 border border-hairline bg-surface/50">
+            <form id="brickContactForm" class="space-y-5">
+              <div>
+                <label for="nameInput" class="block text-xs font-medium text-bodygray mb-2">Full Name</label>
+                <input id="nameInput" type="text" required placeholder="Full Name" class="w-full px-4 py-3.5 border border-hairline bg-white text-sm text-ink placeholder:text-mutedgray focus:outline-none focus:border-ink" />
+              </div>
+
+              <div>
+                <label for="emailInput" class="block text-xs font-medium text-bodygray mb-2">Email</label>
+                <input id="emailInput" type="email" required placeholder="Email" class="w-full px-4 py-3.5 border border-hairline bg-white text-sm text-ink placeholder:text-mutedgray focus:outline-none focus:border-ink" />
+              </div>
+
+              <div>
+                <label for="messageInput" class="block text-xs font-medium text-bodygray mb-2">Message</label>
+                <textarea id="messageInput" rows="4" required placeholder="Message" class="w-full px-4 py-3.5 border border-hairline bg-white text-sm text-ink placeholder:text-mutedgray focus:outline-none focus:border-ink"></textarea>
+              </div>
+
+              <label class="flex items-center gap-2.5 text-xs text-bodygray cursor-pointer select-none">
+                <input type="checkbox" required class="w-4 h-4 border-hairline text-ink" />
+                <span>I here by agree to the Terms & Conditions of Brick</span>
+              </label>
+
+              <button type="submit" class="w-full sm:w-auto px-8 py-3.5 bg-skycta hover:bg-skyctahover text-ink text-sm font-medium transition-colors cursor-pointer">
+                Submit
+              </button>
+
+              <div id="brickFormSuccess" class="hidden p-4 bg-white border border-hairline text-ink text-sm">
+                Thank you! Your submission has been received!
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 11. Dark Footer -->
+  <footer class="bg-ink text-white pt-20 pb-12">
+    <div class="max-w-[1280px] mx-auto px-6 sm:px-10 lg:px-14">
+      <div class="grid md:grid-cols-2 lg:grid-cols-12 gap-12 pb-16 border-b border-white/15">
+        <div class="lg:col-span-4 space-y-5">
+          <a href="#home" class="inline-flex items-center gap-2">
+            <svg class="w-5 h-5 text-white" viewBox="0 0 20 20" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+              <rect x="2" y="9" width="3.5" height="9" />
+              <rect x="7.5" y="5.5" width="3.5" height="12.5" />
+              <rect x="13" y="2" width="3.5" height="16" />
+            </svg>
+            <span class="font-bold text-[21px] tracking-tight uppercase text-white">BRICK</span>
+          </a>
+          <p class="text-sm text-neutral-400 leading-relaxed max-w-xs">
+            We believe in the synergy of form and function, where the artistry of architecture meets the precision of engineering.
+          </p>
+          <div class="flex flex-wrap items-center gap-4 pt-1 text-xs text-neutral-300">
+            <a href="#" class="hover:text-white transition-colors">Twitter</a>
+            <a href="#" class="hover:text-white transition-colors">Facebook</a>
+            <a href="#" class="hover:text-white transition-colors">YouTube</a>
+            <a href="#" class="hover:text-white transition-colors">Instagram</a>
+          </div>
+        </div>
+
+        <div class="lg:col-span-3 space-y-3 text-sm text-neutral-400">
+          <p class="text-white font-medium">Brick, 6391 Elgin St. Celina, Delaware 10299</p>
+          <p>Email <a href="mailto:hello@brick.io" class="text-white hover:underline ml-1">hello@brick.io</a></p>
+          <p>Phone <a href="tel:7045550127" class="text-white hover:underline ml-1">(704) 555-0127</a></p>
+        </div>
+
+        <div class="lg:col-span-2 text-sm text-neutral-400">
+          <ul class="space-y-3">
+            <li><a href="#about" class="hover:text-white transition-colors">About us</a></li>
+            <li><a href="#properties" class="hover:text-white transition-colors">Properties</a></li>
+            <li><a href="#news" class="hover:text-white transition-colors">News</a></li>
+            <li><a href="#services" class="hover:text-white transition-colors">FAQ</a></li>
+          </ul>
+        </div>
+
+        <div class="lg:col-span-2 text-sm text-neutral-400">
+          <ul class="space-y-3">
+            <li><a href="#services" class="hover:text-white transition-colors">Services</a></li>
+            <li><a href="#contact" class="hover:text-white transition-colors">Our Agents</a></li>
+            <li><a href="#contact" class="hover:text-white transition-colors">Reviews</a></li>
+            <li><a href="#contact" class="hover:text-white transition-colors">Contact us</a></li>
+          </ul>
+        </div>
+
+        <div class="lg:col-span-1 text-sm text-neutral-400">
+          <ul class="space-y-3">
+            <li><a href="#" class="hover:text-white transition-colors">Privacy Policy</a></li>
+            <li><a href="#" class="hover:text-white transition-colors">Terms & Conditions</a></li>
+            <li><a href="#" class="hover:text-white transition-colors">License</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-neutral-500">
+        <p>Copyright © 2023 Brick. All rights reserved.</p>
+        <p>Designed by Nixar. Powered by Webflow.</p>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    // Navigation Drawer Toggle
+    const menuToggleBtn = document.getElementById('menuToggleBtn');
+    const navDrawer = document.getElementById('navDrawer');
+    menuToggleBtn.addEventListener('click', () => {
+      navDrawer.classList.toggle('hidden');
+    });
+    document.querySelectorAll('.drawer-link').forEach((link) => {
+      link.addEventListener('click', () => navDrawer.classList.add('hidden'));
+    });
+
+    // Connected Search (Navbar Search & Hero Search Card)
+    const propertyItems = document.querySelectorAll('.property-item');
+    const searchFeedback = document.getElementById('searchFeedback');
+    const resetFilterBtn = document.getElementById('resetFilterBtn');
+    const navSearchInput = document.getElementById('navSearchInput');
+    const heroSearchInput = document.getElementById('heroSearchInput');
+
+    function runPropertySearch(rawQuery) {
+      const q = rawQuery.trim().toLowerCase();
+      navSearchInput.value = rawQuery;
+      heroSearchInput.value = rawQuery;
+
+      let visibleCount = 0;
+      propertyItems.forEach((card) => {
+        const keywords = card.getAttribute('data-keywords') || '';
+        const match = !q || keywords.includes(q);
+        card.classList.toggle('hidden', !match);
+        if (match) visibleCount++;
+      });
+
+      if (q) {
+        searchFeedback.textContent = `Showing ${visibleCount} matching propert${visibleCount === 1 ? 'y' : 'ies'} for "${rawQuery}"`;
+        searchFeedback.classList.remove('hidden');
+        resetFilterBtn.classList.remove('hidden');
+      } else {
+        searchFeedback.classList.add('hidden');
+        resetFilterBtn.classList.add('hidden');
+      }
+
+      document.getElementById('properties').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    document.getElementById('navSearchForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      runPropertySearch(navSearchInput.value);
+    });
+
+    document.getElementById('heroSearchForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      runPropertySearch(heroSearchInput.value);
+    });
+
+    resetFilterBtn.addEventListener('click', () => runPropertySearch(''));
+
+    // FAQ Accordion
+    document.querySelectorAll('.faq-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const row = btn.closest('.faq-row');
+        const wasOpen = row.classList.contains('is-open');
+        document.querySelectorAll('.faq-row').forEach((r) => r.classList.remove('is-open'));
+        if (!wasOpen) row.classList.add('is-open');
+      });
+    });
+
+    // Contact Form
+    const brickContactForm = document.getElementById('brickContactForm');
+    const brickFormSuccess = document.getElementById('brickFormSuccess');
+    brickContactForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      brickFormSuccess.classList.remove('hidden');
+      brickContactForm.reset();
+    });
+  </script>
+</body>
+</html>

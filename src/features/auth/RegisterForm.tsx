@@ -57,7 +57,7 @@ export function RegisterForm() {
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       <div className="space-y-1.5">
-        <Label className="text-ink-700 text-[13px] font-semibold">Nama Lengkap</Label>
+        <Label className="text-body text-[13px] font-semibold">Nama Lengkap</Label>
         <Input
           id="register-name"
           type="text"
@@ -65,11 +65,11 @@ export function RegisterForm() {
           onChange={(e) => setName(e.target.value)}
           required
           placeholder="Nama Anda"
-          className="bg-white border-line text-ink-900 placeholder:text-ink-500 h-11 rounded-xl focus-visible:ring-brand-100 focus-visible:border-brand-600"
+          className="bg-white border-hairline text-ink placeholder:text-muted h-11 focus-visible:border-ink"
         />
       </div>
       <div className="space-y-1.5">
-        <Label className="text-ink-700 text-[13px] font-semibold">Email</Label>
+        <Label className="text-body text-[13px] font-semibold">Email</Label>
         <Input
           id="register-email"
           type="email"
@@ -77,11 +77,11 @@ export function RegisterForm() {
           onChange={(e) => setEmail(e.target.value)}
           required
           placeholder="email@contoh.com"
-          className="bg-white border-line text-ink-900 placeholder:text-ink-500 h-11 rounded-xl focus-visible:ring-brand-100 focus-visible:border-brand-600"
+          className="bg-white border-hairline text-ink placeholder:text-muted h-11 focus-visible:border-ink"
         />
       </div>
       <div className="space-y-1.5">
-        <Label className="text-ink-700 text-[13px] font-semibold">Password</Label>
+        <Label className="text-body text-[13px] font-semibold">Password</Label>
         <div className="relative">
           <Input
             id="register-password"
@@ -91,9 +91,9 @@ export function RegisterForm() {
             required
             minLength={6}
             placeholder="Minimal 6 karakter"
-            className="bg-white border-line text-ink-900 placeholder:text-ink-500 h-11 rounded-xl pr-10 focus-visible:ring-brand-100 focus-visible:border-brand-600"
+            className="bg-white border-hairline text-ink placeholder:text-muted h-11 pr-10 focus-visible:border-ink"
           />
-          <button type="button" onClick={() => setShowPass(!showPass)} aria-label={showPass ? "Sembunyikan password" : "Tampilkan password"} className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-500 hover:text-ink-900 cursor-pointer">
+          <button type="button" onClick={() => setShowPass(!showPass)} aria-label={showPass ? "Sembunyikan password" : "Tampilkan password"} className="absolute right-3 top-1/2 -translate-y-1/2 text-body hover:text-ink cursor-pointer">
             {showPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
           </button>
         </div>
@@ -103,13 +103,13 @@ export function RegisterForm() {
         <div className="text-red-600 text-xs bg-red-50 border border-red-200 rounded-lg px-3 py-2">{error}</div>
       )}
 
-      <Button type="submit" disabled={loading} className="w-full h-11 rounded-xl bg-brand-700 hover:bg-brand-600 text-white font-semibold">
+      <Button type="submit" disabled={loading} className="w-full h-11 bg-skycta hover:bg-skyctahover text-ink font-semibold">
         {loading ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" />Mendaftarkan...</> : "Daftar"}
       </Button>
 
-      <p className="text-center text-[13px] text-ink-500">
+      <p className="text-center text-[13px] text-body">
         Sudah punya akun?{" "}
-        <Link href="/auth/login" className="text-brand-700 font-semibold hover:text-brand-600 transition-colors">
+        <Link href="/auth/login" className="font-semibold text-ink underline underline-offset-2 transition-colors">
           Masuk
         </Link>
       </p>

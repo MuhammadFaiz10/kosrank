@@ -1,26 +1,33 @@
-import { MapPin } from "lucide-react";
 import Link from "next/link";
 import { ResetPasswordForm } from "@/features/auth/ResetPasswordForm";
 import { Suspense } from "react";
 
 export default function ResetPasswordPage() {
   return (
-    <div className="min-h-screen bg-brand-900 flex items-center justify-center p-4">
+    <div className="min-h-screen bg-dark flex items-center justify-center p-4">
       <div className="w-full max-w-md py-10">
         <div className="text-center mb-6">
-          <Link href="/" className="inline-flex items-center gap-2 font-display font-bold text-2xl tracking-tight text-white" aria-label="KosRank - Beranda">
-            <div className="w-10 h-10 rounded-xl bg-white flex items-center justify-center">
-              <MapPin className="w-5 h-5 text-brand-700" />
-            </div>
-            Kos<span className="text-brand-100">Rank</span>
+          <Link href="/" className="inline-flex items-center gap-2 font-display font-bold text-2xl tracking-tight text-white" aria-label="PilKos - Beranda">
+            <div className="flex items-center justify-center"><svg
+              className="w-5 h-5 text-white"
+              viewBox="0 0 20 20"
+              fill="currentColor"
+              xmlns="http://www.w3.org/2000/svg"
+              aria-hidden="true"
+            >
+              <rect x="2" y="9" width="3.5" height="9" />
+              <rect x="7.5" y="5.5" width="3.5" height="12.5" />
+              <rect x="13" y="2" width="3.5" height="16" />
+            </svg></div>
+            <span className="uppercase">PilKos</span>
           </Link>
           <p className="text-white/80 text-sm mt-2">Atur ulang kata sandi akun</p>
         </div>
 
-        <div className="bg-white rounded-2xl border border-line p-8 shadow-[0_4px_16px_rgba(15,15,20,0.08)]">
-          <h1 className="font-display text-xl font-bold tracking-[-0.02em] text-ink-900 mb-1">Password Baru</h1>
-          <p className="text-ink-500 text-sm mb-6">Buat password baru untuk akun Anda.</p>
-          <Suspense fallback={<div className="text-ink-500 text-sm text-center">Memuat...</div>}>
+        <div className="bg-white border border-hairline p-8 ">
+          <h1 className="font-display text-xl font-bold tracking-[-0.02em] text-ink mb-1">Password Baru</h1>
+          <p className="text-body text-sm mb-6">Buat password baru untuk akun Anda.</p>
+          <Suspense fallback={<div className="text-body text-sm text-center">Memuat...</div>}>
             <ResetPasswordForm />
           </Suspense>
         </div>
