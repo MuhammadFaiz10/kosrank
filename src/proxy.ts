@@ -17,16 +17,24 @@ export const proxy = auth((req) => {
     return NextResponse.redirect(new URL("/admin", req.url))
   }
 
-  // User/Customer dashboard
+  // Modul SPK varian dengan auth (semua role yang sudah login)
+  if (pathname.startsWith("/app")) {
+    if (!req.auth) {
+      return NextResponse.redirect(new URL("/auth/login?from=app", req.url))
+    }
+  }
+
+  // Rute dashboard lama dialihkan ke profil pengguna (fitur booking/chat internal sudah dihapus)
   if (pathname.startsWith("/dashboard")) {
     if (!req.auth) {
-      return NextResponse.redirect(new URL("/auth/login", req.url))
+      return NextResponse.redirect(new URL("/rekomendasi", req.url))
     }
+    return NextResponse.redirect(new URL("/profile", req.url))
   }
 
   return NextResponse.next()
 })
 
 export const config = {
-  matcher: ["/admin/:path*", "/seller/:path*", "/dashboard/:path*"],
+  matcher: ["/admin/:path*", "/seller/:path*", "/dashboard/:path*", "/app/:path*"],
 }

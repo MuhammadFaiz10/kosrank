@@ -96,6 +96,18 @@ export default async function EditKosPage({
           <Input id="address" name="address" defaultValue={kos.address} required className="rounded-xl" />
         </div>
 
+        <div className="space-y-1.5">
+          <Label htmlFor="booking_url">Link Pemesanan Mamikos (Opsional)</Label>
+          <Input
+            id="booking_url"
+            name="booking_url"
+            type="url"
+            defaultValue={kos.booking_url ?? ""}
+            placeholder="https://mamikos.com/cari/nama-kos-depok/all/bulanan/0-15000000"
+            className="rounded-xl"
+          />
+        </div>
+
         <div className="flex gap-3 pt-2">
           <Button type="submit" className="flex-1 rounded-xl">Simpan Perubahan</Button>
           <Link href="/admin/kos">

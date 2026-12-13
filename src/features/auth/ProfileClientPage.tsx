@@ -497,7 +497,7 @@ export default function ProfileClientPage({ user }: ProfileClientPageProps) {
                       </p>
                       <p className="text-xs text-body leading-relaxed">
                         {user.role === "ADMIN"
-                          ? "Anda memiliki otoritas penuh untuk mengelola katalog kos, booking, dan pengguna."
+                          ? "Anda memiliki otoritas penuh untuk mengelola katalog kos, kriteria SAW, dan pengguna."
                           : "Anda dapat mencari dan membandingkan kos di sekitar kampus dengan rekomendasi otomatis."}
                       </p>
                     </div>
@@ -525,7 +525,7 @@ export default function ProfileClientPage({ user }: ProfileClientPageProps) {
                       </h4>
                       <p className="text-xs text-body">
                         {user.role === "ADMIN"
-                          ? "Kelola katalog kos, booking, dan pengguna di halaman admin."
+                          ? "Kelola katalog kos, kriteria SAW, dan pengguna di halaman admin."
                           : "Bandingkan fasilitas, jarak, dan harga kos secara akurat."}
                       </p>
                     </div>

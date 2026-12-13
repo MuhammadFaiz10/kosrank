@@ -26,7 +26,7 @@ export default function RegisterPage() {
 
         <div className="bg-white border border-hairline p-8 ">
           <h1 className="font-display text-xl font-bold tracking-[-0.02em] text-ink mb-1">Buat Akun Baru</h1>
-          <p className="text-body text-sm mb-6">Daftar untuk mengajukan sewa dan menghubungi pemilik kos.</p>
+          <p className="text-body text-sm mb-6">Daftar untuk menyimpan preferensi akun dan mengakses fitur rekomendasi kos.</p>
           <Suspense fallback={<div className="text-body text-sm text-center">Memuat...</div>}>
             <RegisterForm />
           </Suspense>

@@ -216,14 +216,13 @@ export default async function KosDetailPage({
           </div>
         </div>
 
-        {/* RIGHT COLUMN: Booking + info pendukung (lg:col-span-3, sticky) */}
+        {/* RIGHT COLUMN: Estimasi biaya, link Mamikos & info pendukung (lg:col-span-3, sticky) */}
         <div className="lg:col-span-3 lg:sticky lg:top-28 space-y-4">
           <BuyBox
-            kosId={kos.id}
             kosName={kos.name}
             price={kos.price}
-            ownerId={kos.ownerId}
             isActive={kos.isActive}
+            booking_url={kos.booking_url}
           />
 
           {/* Rekomendasi (dari mesin rekomendasi, dibungkus bahasa konsumen) */}

@@ -4,15 +4,13 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { ChevronDown, LayoutDashboard, LogOut, Search, User } from "lucide-react";
+import { ChevronDown, LayoutDashboard, LogOut, Search, Sparkles, User } from "lucide-react";
 import { useSession, signOut } from "next-auth/react";
-import { NotificationBell } from "@/components/layout/NotificationBell";
 
 const NAV_LINKS = [
   { label: "Beranda", href: "/" },
   { label: "Cari Kos", href: "/explore" },
   { label: "Rekomendasi Untukmu", href: "/rekomendasi" },
-  { label: "Booking Saya", href: "/dashboard" },
 ];
 
 interface NavbarProps {
@@ -28,8 +26,6 @@ export function Navbar({ totalKos }: NavbarProps) {
   const router = useRouter();
   const reduce = useReducedMotion();
   const role = (session?.user as { role?: string } | undefined)?.role;
-
-  const dashboardLink = role === "ADMIN" ? "/admin" : "/dashboard";
 
   const isActive = (href: string) =>
     href === "/" ? pathname === "/" : pathname.startsWith(href);
@@ -81,9 +77,8 @@ export function Navbar({ totalKos }: NavbarProps) {
           </button>
         </form>
 
-        {/* Kanan: link rekomendasi + divider + tombol menu */}
+        {/* Kanan: akun + tombol menu */}
         <div className="flex items-center h-full shrink-0">
-          {session && <NotificationBell />}
           {!session ? (
             <Link
               href="/auth/login"
@@ -124,14 +119,25 @@ export function Navbar({ totalKos }: NavbarProps) {
                       </div>
 
                       <div className="px-1.5 space-y-0.5">
-                        <Link
-                          href={dashboardLink}
-                          onClick={() => setDropOpen(false)}
-                          className="flex items-center gap-2 px-3 py-2 text-[13px] hover:bg-surface hover:text-skytext transition-colors"
-                        >
-                          <LayoutDashboard className="w-4 h-4 text-ink/70" aria-hidden="true" />
-                          <span>Dashboard</span>
-                        </Link>
+                        {role === "ADMIN" ? (
+                          <Link
+                            href="/admin"
+                            onClick={() => setDropOpen(false)}
+                            className="flex items-center gap-2 px-3 py-2 text-[13px] hover:bg-surface hover:text-skytext transition-colors"
+                          >
+                            <LayoutDashboard className="w-4 h-4 text-ink/70" aria-hidden="true" />
+                            <span>Panel Admin</span>
+                          </Link>
+                        ) : (
+                          <Link
+                            href="/rekomendasi"
+                            onClick={() => setDropOpen(false)}
+                            className="flex items-center gap-2 px-3 py-2 text-[13px] hover:bg-surface hover:text-skytext transition-colors"
+                          >
+                            <Sparkles className="w-4 h-4 text-ink/70" aria-hidden="true" />
+                            <span>Rekomendasi Untukmu</span>
+                          </Link>
+                        )}
 
                         <Link
                           href="/profile"

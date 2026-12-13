@@ -22,6 +22,10 @@ const kosSchema = z.object({
     z.string().default("Ojek online/kendaraan pribadi")
   ),
   phone: z.preprocess((v) => (v === "" ? null : v), z.string().max(20).nullable()),
+  booking_url: z.preprocess(
+    (v) => (v === "" || v == null ? null : String(v).trim()),
+    z.string().url().nullable()
+  ),
   rating: z.preprocess((v) => (v === "" || v == null ? null : v), z.coerce.number().min(0).max(5).nullable()),
   facilities: z.array(z.string()).default([]),
 })
@@ -38,6 +42,7 @@ interface KosInput {
   longitude: number
   transit: string
   phone: string | null
+  booking_url: string | null
   rating: number | null
   facilityIds: string[]
   imageUrls: string[]
@@ -56,6 +61,7 @@ function parseKosInput(formData: FormData): KosInput {
     longitude: formData.get("longitude"),
     transit: formData.get("transit"),
     phone: formData.get("phone"),
+    booking_url: formData.get("booking_url"),
     rating: formData.get("rating"),
     facilities: formData.getAll("facilities"),
   })
@@ -81,6 +87,7 @@ function kosFields(input: KosInput) {
     longitude: input.longitude,
     transit: input.transit,
     phone: input.phone,
+    booking_url: input.booking_url,
     rating: input.rating,
   }
 }
@@ -113,7 +120,7 @@ export async function createKos(formData: FormData) {
     data: {
       ...kosFields(input),
       slug: generateSlug(input.name),
-      // Admin pembuat menjadi pemilik kos (dipakai chat & notifikasi)
+      // Admin pembuat dicatat sebagai pemilik entri katalog
       ...(session?.user?.id ? { ownerId: session.user.id } : {}),
     },
   })

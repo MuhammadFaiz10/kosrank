@@ -13,7 +13,7 @@ const jetbrainsMono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-mon
 export const metadata: Metadata = {
   title: "PilKos – Temukan Kos Terbaik di Depok",
   description:
-    "Cari kos nyaman di sekitar kampus UBSI Margonda, Depok. Bandingkan harga, fasilitas, dan jarak kampus, lalu ajukan sewa langsung.",
+    "Cari kos nyaman di sekitar kampus UBSI Margonda, Depok. Bandingkan harga, fasilitas, dan jarak kampus dengan estimasi biaya dan rekomendasi otomatis.",
 };
 
 export default function RootLayout({

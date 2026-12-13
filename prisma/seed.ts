@@ -6,6 +6,7 @@ import bcrypt from 'bcryptjs'
 import { calculateDistance, UBSI_MARGONDA_COORDS } from "../src/features/saw/engine"
 import { facilityLevelFromCount, nextKode, parseRoomSize, syncAllRatingKecocokan } from "../src/features/spk/spk"
 import { DEFAULT_CRITERIA } from "../src/features/spk/default-rubric"
+import { buildMamikosBookingUrl } from "../src/lib/mamikos"
 
 const connectionString = process.env.DATABASE_URL
 const pool = new Pool({ connectionString })
@@ -81,7 +82,7 @@ async function main() {
     { name: 'Listrik Gratis', type: 'PUBLIC' as const },
   ]
 
-  const createdFacilities: Record<string, any> = {}
+  const createdFacilities: Record<string, { id: string }> = {}
   for (const f of facilityData) {
     const created = await prisma.facility.create({ data: f })
     createdFacilities[f.name] = created
@@ -226,6 +227,7 @@ async function main() {
         campus: k.campus,
         genderType: k.genderType,
         phone: k.phone,
+        booking_url: buildMamikosBookingUrl(k.name, k.address),
         owner: { connect: { id: k.owner.id } },
         transit: k.transit,
         rating: k.rating,
@@ -295,6 +297,7 @@ async function main() {
         address: `${k.kec}, Depok`,
         campus: 'UBSI Margonda',
         genderType: k.genderType as 'PUTRA' | 'PUTRI' | 'CAMPUR',
+        booking_url: buildMamikosBookingUrl(k.name, `${k.kec}, Depok`),
         transit: k.transit,
         rating: k.rating,
         latitude: coord.lat,
@@ -325,46 +328,6 @@ async function main() {
   }
 
   console.log('✅ Sample kos alternatives seeded')
-
-  // ─── Bookings Seeding ────────────────────────────────────────────────────
-  console.log('🌱 Seeding sample booking transactions...')
-  const dbUsers = await prisma.user.findMany({ where: { role: 'USER' } })
-  const dbKos = await prisma.kos.findMany()
-
-  if (dbUsers.length > 0 && dbKos.length > 0) {
-    const statuses: ('APPROVED' | 'PENDING' | 'REJECTED')[] = ['APPROVED', 'PENDING', 'APPROVED', 'APPROVED', 'REJECTED', 'APPROVED'];
-    const monthlyPattern = [4, 12, 7, 15, 9, 18];
-    
-    for (let monthIdx = 0; monthIdx < 6; monthIdx++) {
-      const count = monthlyPattern[monthIdx];
-      const monthOffset = 5 - monthIdx; // e.g. 5, 4, 3, 2, 1, 0 months ago
-      
-      for (let j = 0; j < count; j++) {
-        const user = dbUsers[j % dbUsers.length]
-        const kos = dbKos[(monthIdx * 3 + j) % dbKos.length]
-        const status = statuses[j % statuses.length]
-        const duration = (j % 3) + 1
-        
-        const bookingDate = new Date()
-        bookingDate.setDate(1) // prevent date overflow bug
-        bookingDate.setMonth(bookingDate.getMonth() - monthOffset)
-        bookingDate.setDate(1 + (j * 5) % 28)
-        bookingDate.setHours(9 + (j % 8), 0, 0, 0)
-
-        await prisma.booking.create({
-          data: {
-            userId: user.id,
-            kosId: kos.id,
-            status,
-            durationMonths: duration,
-            startDate: bookingDate,
-            createdAt: bookingDate
-          }
-        })
-      }
-    }
-    console.log('✅ Booking transactions seeded')
-  }
 
   // Recalculate SAW and update rank and finalScore in database before finishing
   await calculateAndUpdateSAWInSeed(prisma);

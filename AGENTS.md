@@ -24,6 +24,7 @@ src/
   app/
     (public)/     # Public: landing, /saw (SAW transparency, no login), /explore, /kos/[slug], /dashboard, /profile
     kos/          # Public SPK module variant: kriteria, sub-kriteria, alternatif, bobot, hasil
+    app/          # Authenticated variant of the same SPK module under /app/*
     admin/        # ADMIN-only panel: kos CRUD, bookings, users, kriteria, sub-kriteria, perhitungan, hasil-akhir
     auth/         # login, register, forgot-password, reset-password
     api/          # Route handlers: auth/[...nextauth], register, forgot/reset password, bookings, chats, notifikasi, kos/recommendations
@@ -40,7 +41,7 @@ src/
     layout/ admin/ kos/ spk/ forms/ cards/
   lib/            # prisma.ts (global-cached client), utils.ts (cn)
   auth.ts         # NextAuth config; exports handlers, signIn, signOut, auth
-  proxy.ts        # Route guard: /admin/* requires ADMIN; /dashboard/* requires login; /seller/* redirects to /admin
+  proxy.ts        # Route guard: /admin/* requires ADMIN; /app/* and /dashboard/* require login; /seller/* redirects to /admin
 prisma/
   schema.prisma   # User, Kos, KosImage, Facility, KosFacility, Criteria, SubCriteria, RatingKecocokan, Booking, ChatRoom, ChatMessage
   seed.ts         # Base seeder: users, criteria, rubric

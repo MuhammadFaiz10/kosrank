@@ -1,652 +1,135 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
-import { useSession } from "next-auth/react";
-import { useRouter } from "next/navigation";
-import { Shield, Send, X, MessageSquare, CheckCircle, Calendar, Loader2, AlertTriangle, ArrowRight } from "lucide-react";
-import Link from "next/link";
-import { motion, AnimatePresence } from "framer-motion";
+import { useState } from "react";
+import { Shield, CheckCircle, AlertTriangle, ExternalLink, Calculator } from "lucide-react";
+import { isValidExternalBookingUrl } from "@/lib/mamikos";
 
 interface BuyBoxProps {
-  kosId: string;
   kosName: string;
   price: number;
-  ownerId: string | null;
   isActive: boolean;
+  booking_url?: string | null;
 }
 
-interface Message {
-  id: string;
-  senderId: string;
-  text: string;
-  createdAt: string;
-  sender: {
-    name: string;
-  };
-}
+const DURATION_OPTIONS = [
+  { months: 1, label: "1 Bulan" },
+  { months: 3, label: "3 Bulan" },
+  { months: 6, label: "6 Bulan" },
+  { months: 12, label: "12 Bulan (1 Tahun)" },
+];
 
-export function BuyBox({ kosId, kosName, price, ownerId, isActive }: BuyBoxProps) {
-  const { data: session } = useSession();
-  const router = useRouter();
-
-  // Dialog/Modal States
-  const [isChatOpen, setIsChatOpen] = useState(false);
-  const [isSewaOpen, setIsSewaOpen] = useState(false);
-  const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
-  const [authActionName, setAuthActionName] = useState("");
-  
-  const [bookingSuccess, setBookingSuccess] = useState(false);
-  const [bookingLoading, setBookingLoading] = useState(false);
-  const [bookingError, setBookingError] = useState("");
-
-  // Chat States
-  const [roomId, setRoomId] = useState<string | null>(null);
-  const [messages, setMessages] = useState<Message[]>([]);
-  const [newMessage, setNewMessage] = useState("");
-  const [chatLoading, setChatLoading] = useState(false);
-  const [sendingLoading, setSendingLoading] = useState(false);
-
-  // Rental states
+export function BuyBox({ kosName, price, isActive, booking_url }: BuyBoxProps) {
   const [duration, setDuration] = useState(1);
-  const [startDate, setStartDate] = useState(() => new Date().toISOString().split("T")[0]);
-  const [agreeTerms, setAgreeTerms] = useState(true);
-
-  const messagesEndRef = useRef<HTMLDivElement>(null);
-  const pollIntervalRef = useRef<NodeJS.Timeout | null>(null);
-
-  const isOwner = session?.user && ownerId && session.user.id === ownerId;
-
-  // Auto-scroll to bottom of chat
-  const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  };
-
-  useEffect(() => {
-    if (isChatOpen) {
-      scrollToBottom();
-    }
-  }, [messages, isChatOpen]);
-
-  // Clean up polling on chat close
-  useEffect(() => {
-    if (!isChatOpen && pollIntervalRef.current) {
-      clearInterval(pollIntervalRef.current);
-    }
-    return () => {
-      if (pollIntervalRef.current) clearInterval(pollIntervalRef.current);
-    };
-  }, [isChatOpen]);
-
-  // Escape menutup modal, drawer, dan prompt auth
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      if (isSewaOpen) {
-        setIsSewaOpen(false);
-      } else if (isAuthModalOpen) {
-        setIsAuthModalOpen(false);
-      } else if (isChatOpen) {
-        setIsChatOpen(false);
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [isSewaOpen, isAuthModalOpen, isChatOpen]);
-
-  // Handle Login Check
-  const checkAuth = (actionName: string) => {
-    if (!session) {
-      setAuthActionName(actionName);
-      setIsAuthModalOpen(true);
-      return false;
-    }
-    return true;
-  };
-
-  // ─── Sewa / Booking Logic ────────────────────────────────────────────────
-  const handleAjukanSewa = async () => {
-    if (!checkAuth("mengajukan sewa")) return;
-    if (!agreeTerms) {
-      setBookingError("Anda harus menyetujui syarat dan ketentuan.");
-      return;
-    }
-    setBookingLoading(true);
-    setBookingError("");
-
-    try {
-      const res = await fetch("/api/bookings", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ kosId, durationMonths: duration, startDate: new Date(startDate).toISOString() }),
-      });
-      const data = await res.json();
-
-      if (!res.ok) {
-        throw new Error(data.error || "Gagal mengajukan sewa.");
-      }
-
-      setBookingSuccess(true);
-      setTimeout(() => {
-        setIsSewaOpen(false);
-        setBookingSuccess(false);
-      }, 3500);
-    } catch (err: unknown) {
-      setBookingError(err instanceof Error ? err.message : "Terjadi kesalahan. Coba lagi.");
-    } finally {
-      setBookingLoading(false);
-    }
-  };
-
-  // ─── Chat Logic ──────────────────────────────────────────────────────────
-  const handleOpenChat = async () => {
-    if (!checkAuth("bertanya ke pemilik")) return;
-    if (!ownerId) {
-      setBookingError("Pemilik kos tidak teridentifikasi.");
-      return;
-    }
-
-    setIsChatOpen(true);
-    setChatLoading(true);
-
-    try {
-      const roomRes = await fetch("/api/chats/rooms", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ kosId, sellerId: ownerId }),
-      });
-      const roomData = await roomRes.json();
-
-      if (!roomRes.ok) {
-        throw new Error(roomData.error || "Gagal memuat ruang obrolan.");
-      }
-
-      setRoomId(roomData.id);
-
-      await fetchMessages(roomData.id);
-
-      if (pollIntervalRef.current) clearInterval(pollIntervalRef.current);
-      pollIntervalRef.current = setInterval(() => {
-        fetchMessages(roomData.id);
-      }, 3000);
-
-    } catch (err: unknown) {
-      alert(err instanceof Error ? err.message : "Gagal membuka chat.");
-      setIsChatOpen(false);
-    } finally {
-      setChatLoading(false);
-    }
-  };
-
-  const fetchMessages = async (id: string) => {
-    try {
-      const res = await fetch(`/api/chats/rooms/${id}/messages`);
-      if (res.ok) {
-        const data = await res.json();
-        setMessages(data);
-      }
-    } catch (err) {
-      console.error("Gagal memuat pesan:", err);
-    }
-  };
-
-  const handleSendMessage = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newMessage.trim() || !roomId || sendingLoading) return;
-
-    setSendingLoading(true);
-    const textToSend = newMessage;
-    setNewMessage("");
-
-    try {
-      const res = await fetch(`/api/chats/rooms/${roomId}/messages`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text: textToSend }),
-      });
-
-      if (!res.ok) {
-        throw new Error("Gagal mengirim pesan");
-      }
-
-      const data = await res.json();
-      setMessages((prev) => [...prev, data]);
-    } catch (err: unknown) {
-      alert(err instanceof Error ? err.message : "Gagal mengirim pesan.");
-    } finally {
-      setSendingLoading(false);
-    }
-  };
-
-  // Helper for names initials
-  const getInitials = (name: string) => {
-    return name ? name.substring(0, 2).toUpperCase() : "PM";
-  };
+  const hasValidLink = isValidExternalBookingUrl(booking_url);
+  const estimatedTotal = price * duration;
 
   return (
-    <>
-      {/* ─── Buy Box Sidebar Box ─── */}
-      <div className="bg-white border border-hairline p-5 text-left relative overflow-hidden">
-        {/* Price section */}
-        <div className="flex items-baseline gap-0.5 text-ink mb-1">
-          <span className="text-[13px] font-normal align-super">Rp</span>
-          <span className="font-display text-[26px] font-bold leading-none tracking-[-0.02em]">
-            {price.toLocaleString("id-ID")}
-          </span>
-          <span className="text-[12px] text-body font-normal ml-0.5">/bulan</span>
+    <div className="bg-white border border-hairline p-5 text-left relative overflow-hidden">
+      {/* Harga bulanan */}
+      <div className="flex items-baseline gap-0.5 text-ink mb-1">
+        <span className="text-[13px] font-normal align-super">Rp</span>
+        <span className="font-display text-[26px] font-bold leading-none tracking-[-0.02em]">
+          {price.toLocaleString("id-ID")}
+        </span>
+        <span className="text-[12px] text-body font-normal ml-0.5">/bulan</span>
+      </div>
+
+      {/* Estimasi biaya kos berdasarkan durasi */}
+      <div className="mt-4 bg-surface border border-hairline p-3.5 space-y-2.5">
+        <div className="flex items-center gap-1.5 text-[12px] font-semibold text-ink">
+          <Calculator className="w-3.5 h-3.5 text-ink" aria-hidden="true" />
+          <span>Simulasi Estimasi Biaya</span>
         </div>
 
-        {/* Delivery/Survey details */}
-        <div className="text-[13px] text-ink mt-3 space-y-2 border-b border-hairline pb-3.5">
-          <div className="flex items-center gap-1.5">
-            <span className="w-2 h-2 bg-skycta" />
-            <span>Jadwal survei: <span className="font-semibold font-semibold">sekadar tanya lewat chat</span></span>
-          </div>
-          <p className="text-body text-[12px] leading-relaxed pl-3.5">
-            Tanyakan ketersediaan kamar dan jadwal survei langsung ke pemilik lewat chat sebelum mengajukan sewa.
-          </p>
+        <div className="space-y-1">
+          <label htmlFor="estimasi-durasi" className="block text-[11px] text-body">
+            Pilih durasi sewa
+          </label>
+          <select
+            id="estimasi-durasi"
+            value={duration}
+            onChange={(e) => setDuration(parseInt(e.target.value, 10))}
+            className="w-full border border-hairline bg-white px-2.5 py-1.5 text-[12.5px] text-ink focus:border-ink cursor-pointer"
+          >
+            {DURATION_OPTIONS.map((opt) => (
+              <option key={opt.months} value={opt.months}>
+                {opt.label}
+              </option>
+            ))}
+          </select>
         </div>
 
-        {/* Owner View vs Seeker View */}
-        {isOwner ? (
-          <div className="mt-4 bg-surface border border-hairline p-3 text-left">
-            <div className="flex items-start gap-2">
-              <AlertTriangle className="w-4.5 h-4.5 text-ink flex-shrink-0 mt-0.5" />
-              <div className="space-y-1">
-                <span className="font-semibold text-[12px] text-ink">Iklan Kos Anda</span>
-                <p className="text-body text-[11px] leading-relaxed">
-                  Ini adalah properti kos yang Anda daftarkan. Anda dapat memantau pengajuan sewa dan pesan masuk dari Dashboard Admin Anda.
-                </p>
-                <Link
-                  href="/admin"
-                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-skytext hover:text-ink transition-colors pt-1"
-                >
-                  Buka Dashboard Admin <ArrowRight className="w-3 h-3" />
-                </Link>
-              </div>
-            </div>
-          </div>
-        ) : (
-          <>
-            {/* Availability Status Indicator Banner */}
-            {isActive ? (
-              <div className="mt-3.5 bg-surface border border-hairline p-2.5 flex items-center gap-2">
-                <CheckCircle className="w-4.5 h-4.5 text-ink" aria-hidden="true" />
-                <div className="text-[12px]">
-                  <span className="font-semibold text-ink">Status Kamar: </span>
-                  <span className="text-body">Tersedia untuk disewa</span>
-                </div>
-              </div>
-            ) : (
-              <div className="mt-3.5 bg-surface border border-hairline p-2.5 flex items-center gap-2">
-                <AlertTriangle className="w-4.5 h-4.5 text-body" aria-hidden="true" />
-                <div className="text-[12px]">
-                  <span className="font-semibold text-body">Kamar sedang tidak tersedia. </span>
-                  <span className="text-body">Tanya pemilik untuk info jadwal buka.</span>
-                </div>
-              </div>
-            )}
-
-            {/* Action Buttons */}
-            <div className="mt-4 space-y-2.5">
-              {/* Primary: Ajukan Sewa */}
-              {isActive && (
-                <button
-                  onClick={() => setIsSewaOpen(true)}
-                  className="w-full bg-skycta hover:bg-skyctahover text-ink text-[13px] font-semibold h-10 flex items-center justify-center gap-2 transition-all cursor-pointer"
-                >
-                  <Calendar className="w-4 h-4" aria-hidden="true" />
-                  Ajukan Sewa Sekarang
-                </button>
-              )}
-
-              {/* Secondary: Tanya Pemilik */}
-              <button
-                onClick={handleOpenChat}
-                className="w-full bg-white hover:bg-surface text-ink border border-ink text-[13px] font-semibold h-10 flex items-center justify-center gap-2 transition-colors cursor-pointer"
-              >
-                <MessageSquare className="w-4 h-4" aria-hidden="true" />
-                Chat Pemilik Kos
-              </button>
-            </div>
-          </>
-        )}
-
-        {/* Trust Signal */}
-        <div className="mt-5 pt-3.5 border-t border-hairline flex items-start gap-2.5 text-[11px] text-body leading-relaxed">
-          <Shield className="w-4 h-4 text-ink flex-shrink-0 mt-0.5" aria-hidden="true" />
-          <span>
-            <strong className="text-ink">Kenapa bisa dipercaya.</strong> Harga, fasilitas, dan jarak kampus
-            dihitung langsung dari data katalog, bukan tebakan.
+        <div className="flex items-baseline justify-between pt-2 border-t border-hairline">
+          <span className="text-[11px] text-body">Estimasi {duration} bulan</span>
+          <span className="font-display text-[16px] font-bold text-ink tracking-[-0.01em]">
+            Rp {estimatedTotal.toLocaleString("id-ID")}
           </span>
         </div>
       </div>
 
-
-      {/* ─── MODAL 1: AJUKAN SEWA (Direct Lease Slip Style) ──────────────── */}
-      <AnimatePresence>
-        {isSewaOpen && (
-          <div className="fixed inset-0 bg-ink/60 z-50 flex items-center justify-center p-4 ">
-            <motion.div 
-              initial={{ scale: 0.95, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.95, opacity: 0 }}
-              className="bg-white border border-hairline max-w-md w-full overflow-hidden shadow-[0_20px_50px_rgba(0,0,0,0.16)]"
-            >
-              {/* Header */}
-              <div className="bg-ink text-white px-4 py-3.5 flex items-center justify-between">
-                <h3 className="font-display font-semibold text-[14px] tracking-wide flex items-center gap-2">
-                  <Calendar className="w-4.5 h-4.5 text-white/70" />
-                  Pengajuan Sewa Resmi
-                </h3>
-                <button 
-                  onClick={() => setIsSewaOpen(false)}
-                  aria-label="Tutup"
-                  className="text-white/70 hover:text-white p-1 rounded-full hover:bg-white/10 transition-colors cursor-pointer"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-
-              {/* Body */}
-              <div className="p-5 space-y-4">
-                {bookingSuccess ? (
-                  <div className="flex flex-col items-center justify-center py-8 text-center space-y-3">
-                    <div className="w-14 h-14 rounded-full bg-surface flex items-center justify-center">
-                      <CheckCircle className="w-8 h-8 font-semibold" />
-                    </div>
-                    <div>
-                      <h4 className="font-display font-semibold text-ink text-[16px]">Pengajuan Sewa Terkirim!</h4>
-                      <p className="text-xs text-body mt-1.5 max-w-[300px] leading-relaxed">
-                        Pengajuanmu sudah masuk. Pemilik kos akan menyetujui atau menolak, dan statusnya bisa kamu
-                        pantau di halaman Booking Saya.
-                      </p>
-                    </div>
-                  </div>
-                ) : (
-                  <>
-                    <div>
-                      <div className="text-[11px] text-body uppercase tracking-wider font-semibold">Nama Kos</div>
-                      <div className="text-[14px] font-semibold text-ink mt-0.5">{kosName}</div>
-                    </div>
-
-                    {/* Receipt Price slip */}
-                    <div className="bg-surface border border-hairline p-3 space-y-2">
-                      <div className="flex justify-between items-center text-[12px]">
-                        <span className="text-body">Tarif Kamar</span>
-                        <span className="font-semibold text-ink">Rp {price.toLocaleString("id-ID")} /bulan</span>
-                      </div>
-                      
-                      {/* Select Duration */}
-                      <div className="space-y-1 pt-1.5 border-t border-hairline">
-                        <label className="block text-[12px] font-semibold text-ink">
-                          Pilih Jangka Waktu Sewa:
-                        </label>
-                        <select
-                          value={duration}
-                          onChange={(e) => setDuration(parseInt(e.target.value))}
-                          className="w-full border border-hairline bg-white px-2.5 py-1.5 text-[13px] text-ink focus:border-ink cursor-pointer"
-                        >
-                          <option value={1}>1 Bulan</option>
-                          <option value={3}>3 Bulan</option>
-                          <option value={6}>6 Bulan</option>
-                          <option value={12}>12 Bulan (1 Tahun)</option>
-                        </select>
-                      </div>
-
-                      {/* Select Start Date */}
-                      <div className="space-y-1">
-                        <label className="block text-[12px] font-semibold text-ink">
-                          Tanggal Mulai Sewa:
-                        </label>
-                        <input
-                          type="date"
-                          value={startDate}
-                          min={new Date().toISOString().split("T")[0]}
-                          onChange={(e) => setStartDate(e.target.value)}
-                          required
-                          className="w-full border border-hairline bg-white px-2.5 py-1.5 text-[13px] text-ink focus:border-ink cursor-pointer"
-                        />
-                      </div>
-                    </div>
-
-                    {/* Total Price Statement */}
-                    <div className="flex justify-between items-baseline pt-3 border-t border-hairline">
-                      <span className="text-[13px] text-ink font-semibold">Estimasi Tagihan:</span>
-                      <span className="font-display text-[20px] font-bold text-ink tracking-[-0.02em]">
-                        Rp {(price * duration).toLocaleString("id-ID")}
-                      </span>
-                    </div>
-
-                    {/* Checkbox agreement */}
-                    <label className="flex items-start gap-2.5 cursor-pointer select-none py-1">
-                      <input 
-                        type="checkbox"
-                        checked={agreeTerms}
-                        onChange={(e) => setAgreeTerms(e.target.checked)}
-                        className="mt-0.5 accent-ink rounded cursor-pointer"
-                      />
-                      <span className="text-[11px] text-body leading-normal">
-                        Saya menyetujui survei lokasi awal dan berkomitmen mengikuti syarat pengisian sewa di PilKos.
-                      </span>
-                    </label>
-
-                    {bookingError && (
-                      <div className="text-xs text-red-600 bg-red-50 border border-red-200 p-2.5 rounded-lg">
-                        {bookingError}
-                      </div>
-                    )}
-
-                    {/* Submit Button */}
-                    <button
-                      onClick={handleAjukanSewa}
-                      disabled={bookingLoading || !agreeTerms}
-                      className="w-full bg-ink hover:bg-ink/85 disabled:opacity-50 disabled:cursor-not-allowed text-white text-[13px] font-semibold h-10 flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-                    >
-                      {bookingLoading ? (
-                        <>
-                          <Loader2 className="w-4.5 h-4.5 animate-spin" />
-                          Memproses Pengajuan...
-                        </>
-                      ) : (
-                        "Kirim Form Sewa Ke Pemilik"
-                      )}
-                    </button>
-                  </>
-                )}
-              </div>
-            </motion.div>
+      {/* Indikator status ketersediaan */}
+      {isActive ? (
+        <div className="mt-3.5 bg-surface border border-hairline p-2.5 flex items-center gap-2">
+          <CheckCircle className="w-4 h-4 text-ink shrink-0" aria-hidden="true" />
+          <div className="text-[12px]">
+            <span className="font-semibold text-ink">Status Katalog: </span>
+            <span className="text-body">
+              {hasValidLink ? "Aktif · Link Mamikos tersedia" : "Aktif"}
+            </span>
           </div>
-        )}
-      </AnimatePresence>
-
-
-      {/* ─── MODAL 2: AUTH REQUIRED PROMPT ─── */}
-      <AnimatePresence>
-        {isAuthModalOpen && (
-          <div className="fixed inset-0 bg-ink/60 z-50 flex items-center justify-center p-4 ">
-            <motion.div 
-              initial={{ scale: 0.95, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.95, opacity: 0 }}
-              className="bg-white border border-hairline max-w-sm w-full overflow-hidden shadow-[0_20px_50px_rgba(0,0,0,0.16)]"
-            >
-              {/* Header */}
-              <div className="bg-ink text-white px-4 py-3.5 flex items-center justify-between">
-                <h3 className="font-display font-semibold text-[14px] tracking-wide flex items-center gap-2">
-                  <Shield className="w-4.5 h-4.5 text-white/70" />
-                  Akses Masuk Diperlukan
-                </h3>
-                <button 
-                  onClick={() => setIsAuthModalOpen(false)}
-                  aria-label="Tutup"
-                  className="text-white/70 hover:text-white p-1 rounded-full hover:bg-white/10 transition-colors cursor-pointer"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-
-              {/* Body */}
-              <div className="p-5 space-y-4 text-left">
-                <p className="text-[13px] text-body leading-relaxed">
-                  Untuk dapat <span className="font-semibold text-ink">{authActionName}</span>, Anda wajib masuk (login) terlebih dahulu menggunakan akun pencari kos Anda.
-                </p>
-
-                <div className="flex gap-3 pt-2">
-                  {/* Cancel */}
-                  <button
-                    onClick={() => setIsAuthModalOpen(false)}
-                    className="flex-1 bg-white hover:border-ink hover:text-ink text-ink border border-hairline text-[13px] font-semibold h-9 transition-colors cursor-pointer"
-                  >
-                    Batal
-                  </button>
-
-                  {/* Login */}
-                  <button
-                    onClick={() => {
-                      setIsAuthModalOpen(false);
-                      router.push("/auth/login");
-                    }}
-                    className="flex-1 bg-skycta hover:bg-skyctahover text-ink text-[13px] font-semibold h-9 flex items-center justify-center transition-all cursor-pointer"
-                  >
-                    Masuk Sekarang
-                  </button>
-                </div>
-              </div>
-            </motion.div>
+        </div>
+      ) : (
+        <div className="mt-3.5 bg-surface border border-hairline p-2.5 flex items-center gap-2">
+          <AlertTriangle className="w-4 h-4 text-body shrink-0" aria-hidden="true" />
+          <div className="text-[12px]">
+            <span className="font-semibold text-body">Kos sedang tidak aktif di katalog.</span>
           </div>
-        )}
-      </AnimatePresence>
+        </div>
+      )}
 
-
-      {/* ─── DRAWER: FLOATING CHAT DRAWER ─── */}
-      <AnimatePresence>
-        {isChatOpen && (
+      {/* CTA Redirect ke Mamikos */}
+      <div className="mt-4 space-y-2">
+        {isActive && hasValidLink ? (
           <>
-            {/* Backdrop */}
-            <div 
-              className="fixed inset-0 bg-ink/50 z-40 " 
-              onClick={() => setIsChatOpen(false)}
-            />
-
-            {/* Sidebar drawer content */}
-            <motion.div
-              initial={{ x: "100%" }}
-              animate={{ x: 0 }}
-              exit={{ x: "100%" }}
-              transition={{ type: "spring", damping: 26, stiffness: 220 }}
-              className="fixed top-0 right-0 h-full w-full max-w-[420px] bg-surface shadow-2xl z-50 flex flex-col border-l border-hairline"
+            <a
+              href={booking_url}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`Pesan ${kosName} di Mamikos (buka tab baru)`}
+              className="w-full bg-skycta hover:bg-skyctahover text-ink text-[13px] font-semibold min-h-11 px-4 flex items-center justify-center gap-2 transition-colors"
             >
-              {/* Drawer Header */}
-              <div className="bg-ink text-white px-4 h-16 flex items-center justify-between flex-shrink-0">
-                <div className="flex items-center gap-3">
-                  {/* Initials Avatar */}
-                  <div className="w-9 h-9 rounded-full bg-white text-ink font-display font-bold text-[13px] flex items-center justify-center">
-                    {getInitials(kosName)}
-                  </div>
-                  <div className="flex flex-col text-left">
-                    <span className="font-display text-[13px] font-semibold truncate max-w-[220px]">
-                      {kosName}
-                    </span>
-                    <span className="text-[10px] text-white/80">Pemilik Kos</span>
-                  </div>
-                </div>
-                
-                <button 
-                  onClick={() => setIsChatOpen(false)}
-                  aria-label="Tutup obrolan"
-                  className="text-white/70 hover:text-white p-1.5 rounded-full hover:bg-white/10 transition-colors cursor-pointer"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-
-              {/* Isi pesan obrolan */}
-              <div 
-                className="flex-1 overflow-y-auto p-4 space-y-4 bg-surface"
-              >
-                {chatLoading ? (
-                  <div className="flex flex-col items-center justify-center h-full gap-2 text-body">
-                    <Loader2 className="w-7 h-7 animate-spin text-ink" />
-                    <span className="text-xs font-semibold">Menghubungkan obrolan...</span>
-                  </div>
-                ) : messages.length === 0 ? (
-                  <div className="flex flex-col items-center justify-center h-full text-center px-6 space-y-2 bg-white m-4 p-6 border border-hairline">
-                    <MessageSquare className="w-10 h-10 text-ink opacity-80" />
-                    <h5 className="font-display font-semibold text-[14px] text-ink">Mulai Diskusi Kos</h5>
-                    <p className="text-[11px] text-body leading-relaxed">
-                      Tanyakan langsung kepada pemilik mengenai negosiasi harga, ketersediaan kamar, aturan parkir, atau atur janji temu.
-                    </p>
-                  </div>
-                ) : (
-                  messages.map((msg) => {
-                    const isMe = msg.senderId === session?.user?.id;
-                    return (
-                      <div 
-                        key={msg.id}
-                        className={`flex gap-2 items-end max-w-[85%] ${
-                          isMe ? "ml-auto flex-row-reverse" : "mr-auto"
-                        }`}
-                      >
-                        {/* Chat bubble avatar */}
-                        {!isMe && (
-                          <div className="w-6 h-6 rounded-full bg-ink text-white text-[10px] font-semibold flex items-center justify-center flex-shrink-0">
-                            {getInitials(msg.sender.name)}
-                          </div>
-                        )}
-                        
-                        <div className="flex flex-col items-end">
-                          <div 
-                            className={`px-3 py-2 text-[13px] leading-relaxed border ${
-                              isMe 
-                                ? "bg-surface border-hairline text-ink"
-                                : "bg-white border-hairline text-ink"
-                            }`}
-                          >
-                            <p className="whitespace-pre-wrap break-words">{msg.text}</p>
-                          </div>
-                          
-                          {/* Timestamp and verify checks */}
-                          <div className="flex items-center gap-1 text-[9px] text-body mt-1 px-1">
-                            <span>
-                              {new Date(msg.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                            </span>
-                            {isMe && <span className="text-ink font-semibold">✓✓</span>}
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })
-                )}
-                <div ref={messagesEndRef} />
-              </div>
-
-              {/* Form Input Area */}
-              <form 
-                onSubmit={handleSendMessage}
-                className="bg-white border-t border-hairline p-3 flex gap-2 items-center flex-shrink-0"
-              >
-                <input 
-                  type="text"
-                  value={newMessage}
-                  onChange={(e) => setNewMessage(e.target.value)}
-                  placeholder="Ketik pertanyaan Anda..."
-                  disabled={chatLoading || sendingLoading}
-                  className="flex-1 border border-hairline px-4 h-9 text-[13px] text-ink focus:border-ink transition-colors"
-                />
-                
-                <button
-                  type="submit"
-                  disabled={chatLoading || sendingLoading || !newMessage.trim()}
-                  aria-label="Kirim pesan"
-                  className="bg-ink hover:bg-ink/85 disabled:bg-surface disabled:text-body disabled:border-hairline text-white border border-transparent h-9 w-9 flex items-center justify-center cursor-pointer transition-colors"
-                >
-                  <Send className="w-3.5 h-3.5" />
-                </button>
-              </form>
-            </motion.div>
+              <span>Pesan Kos di Mamikos</span>
+              <ExternalLink className="w-4 h-4 shrink-0" aria-hidden="true" />
+            </a>
+            <p className="text-[11px] text-body leading-relaxed">
+              Pemesanan dilanjutkan langsung ke halaman listing Mamikos di tab baru.
+            </p>
+          </>
+        ) : (
+          <>
+            <button
+              type="button"
+              disabled
+              aria-disabled="true"
+              className="w-full bg-surface text-muted border border-hairline text-[13px] font-semibold min-h-11 px-4 flex items-center justify-center gap-2 cursor-not-allowed"
+            >
+              <span>Link Tidak Tersedia</span>
+            </button>
+            <p className="text-[11px] text-muted leading-relaxed">
+              Tautan pemesanan eksternal untuk kos ini belum tersedia.
+            </p>
           </>
         )}
-      </AnimatePresence>
-    </>
+      </div>
+
+      {/* Trust Signal */}
+      <div className="mt-5 pt-3.5 border-t border-hairline flex items-start gap-2.5 text-[11px] text-body leading-relaxed">
+        <Shield className="w-4 h-4 text-ink flex-shrink-0 mt-0.5" aria-hidden="true" />
+        <span>
+          <strong className="text-ink">Kenapa bisa dipercaya.</strong> Harga, fasilitas, dan jarak kampus
+          dihitung langsung dari data katalog, bukan tebakan.
+        </span>
+      </div>
+    </div>
   );
 }

@@ -31,6 +31,7 @@ import {
   syncAllRatingKecocokan,
 } from "../src/features/spk/spk";
 import { DEFAULT_CRITERIA } from "../src/features/spk/default-rubric";
+import { buildMamikosBookingUrl } from "../src/lib/mamikos";
 
 const pool = new Pool({ connectionString: process.env.DATABASE_URL });
 const prisma = new PrismaClient({ adapter: new PrismaPg(pool) });
@@ -284,6 +285,7 @@ async function main() {
         address: `${k.kec}, Depok`,
         campus: "UBSI Margonda",
         genderType: k.gender,
+        booking_url: buildMamikosBookingUrl(k.name, `${k.kec}, Depok`),
         transit: k.transit,
         rating: k.rating,
         latitude: k.lat,
@@ -308,34 +310,7 @@ async function main() {
   }
   console.log(`✅ ${inserted} kos asli dari data_kost.xlsx tersimpan`);
 
-  // 8. Sample booking (pola sama dengan seed.ts, agar dashboard & notifikasi berisi)
-  const dbUsers = await prisma.user.findMany({ where: { role: "USER" } });
-  const dbKos = await prisma.kos.findMany();
-  if (dbUsers.length > 0 && dbKos.length > 0) {
-    const statuses: ("APPROVED" | "PENDING" | "REJECTED")[] = ["APPROVED", "PENDING", "APPROVED", "APPROVED", "REJECTED", "APPROVED"];
-    const monthlyPattern = [4, 12, 7, 15, 9, 18];
-    for (let monthIdx = 0; monthIdx < 6; monthIdx++) {
-      const count = monthlyPattern[monthIdx];
-      const monthOffset = 5 - monthIdx;
-      for (let j = 0; j < count; j++) {
-        const user = dbUsers[j % dbUsers.length];
-        const kos = dbKos[(monthIdx * 3 + j) % dbKos.length];
-        const status = statuses[j % statuses.length];
-        const duration = (j % 3) + 1;
-        const bookingDate = new Date();
-        bookingDate.setDate(1);
-        bookingDate.setMonth(bookingDate.getMonth() - monthOffset);
-        bookingDate.setDate(1 + (j * 5) % 28);
-        bookingDate.setHours(9 + (j % 8), 0, 0, 0);
-        await prisma.booking.create({
-          data: { userId: user.id, kosId: kos.id, status, durationMonths: duration, startDate: bookingDate, createdAt: bookingDate },
-        });
-      }
-    }
-    console.log("✅ Booking transactions seeded");
-  }
-
-  // 9. Hitung ulang SAW (bobot dari tabel Criteria, skor C2 dari jumlah fasilitas)
+  // 8. Hitung ulang SAW (bobot dari tabel Criteria, skor C2 dari jumlah fasilitas)
   await calculateAndUpdateSAW();
   console.log("✅ Initial SAW ranks and scores saved!");
 

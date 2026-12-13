@@ -84,6 +84,17 @@ export default function NewKosPage() {
           <Input id="address" name="address" required placeholder="Jl. Margonda Raya No. 45, Beji, Depok" className="rounded-xl" />
         </div>
 
+        <div className="space-y-1.5">
+          <Label htmlFor="booking_url">Link Pemesanan Mamikos (Opsional)</Label>
+          <Input
+            id="booking_url"
+            name="booking_url"
+            type="url"
+            placeholder="https://mamikos.com/cari/nama-kos-depok/all/bulanan/0-15000000"
+            className="rounded-xl"
+          />
+        </div>
+
         <div className="flex gap-3 pt-2">
           <Button type="submit" className="flex-1 rounded-xl">
             Simpan Kos

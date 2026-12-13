@@ -104,11 +104,11 @@ export function AdminUsersTable({ initialUsers }: AdminUsersTableProps) {
   };
 
   const handleDeleteUser = async (id: string, name: string) => {
-    if (confirm(`Apakah Anda yakin ingin menghapus pengguna "${name}"?\nSemua properti kos, booking, dan chat room terkait pengguna ini akan dihapus secara permanen.`)) {
+    if (confirm(`Apakah Anda yakin ingin menghapus pengguna "${name}"?\nAkun pengguna ini akan dihapus secara permanen.`)) {
       try {
         await deleteUser(id);
-      } catch (err: any) {
-        alert("Gagal menghapus pengguna: " + err.message);
+      } catch (err: unknown) {
+        alert("Gagal menghapus pengguna: " + (err instanceof Error ? err.message : "Terjadi kesalahan"));
       }
     }
   };
@@ -120,13 +120,13 @@ export function AdminUsersTable({ initialUsers }: AdminUsersTableProps) {
     const formData = new FormData(e.currentTarget);
     const name = formData.get("name") as string;
     const email = formData.get("email") as string;
-    const role = formData.get("role") as any;
+    const role = formData.get("role") as "ADMIN" | "USER";
 
     try {
       await updateUser(editingUser.id, name, email, role);
       setEditingUser(null);
-    } catch (err: any) {
-      alert("Gagal memperbarui pengguna: " + err.message);
+    } catch (err: unknown) {
+      alert("Gagal memperbarui pengguna: " + (err instanceof Error ? err.message : "Terjadi kesalahan"));
     }
   };
 

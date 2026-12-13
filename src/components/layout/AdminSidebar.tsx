@@ -14,8 +14,6 @@ import {
   Calculator,
   Trophy,
   List,
-  CalendarCheck,
-  MessageSquare,
   Menu,
   X,
 } from "lucide-react";
@@ -24,8 +22,6 @@ import { signOut } from "next-auth/react";
 const NAV_ITEMS = [
   { href: "/admin", label: "Dashboard", icon: LayoutDashboard },
   { href: "/admin/kos", label: "Semua Kos", icon: Home },
-  { href: "/admin/bookings", label: "Booking", icon: CalendarCheck },
-  { href: "/admin/chats", label: "Pesan", icon: MessageSquare },
   { href: "/admin/users", label: "Pengguna", icon: Users },
   { href: "/admin/kriteria", label: "Kriteria SAW", icon: Sliders },
   { href: "/admin/sub-kriteria", label: "Sub Kriteria SAW", icon: List },
