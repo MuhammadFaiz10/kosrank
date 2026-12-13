@@ -6,6 +6,8 @@ import { motion, useReducedMotion } from "framer-motion";
 import {
   AlertCircle,
   ArrowUpRight,
+  Calculator,
+  CheckCircle2,
   ChevronDown,
   ChevronUp,
   Compass,
@@ -18,6 +20,13 @@ import {
 } from "lucide-react";
 import { KosCard } from "@/components/cards/KosCard";
 import { UBSI_MARGONDA_COORDS } from "@/features/saw/scorers";
+import {
+  USER_WEIGHT_PRESETS,
+  normalizeUserWeights,
+  recalculateRecommendationsWithWeights,
+  validateManualWeights,
+  type WeightInputMode,
+} from "@/features/saw/user-weights";
 import { LocationPickerMap } from "./LocationPickerMap";
 
 export interface RecommendationCriteria {
@@ -145,6 +154,174 @@ export function RekomendasiClient({ initialData }: { initialData: Recommendation
   const [matrixTab, setMatrixTab] = useState<MatrixTab>("weighted");
   const [expandedKosId, setExpandedKosId] = useState<string | null>(null);
   const [showAllRows, setShowAllRows] = useState(false);
+
+  // State pengaturan bobot user (Opsi A: Otomatis Slider & Opsi B: Manual Total = 1.00)
+  const defaultWeightsMap = useMemo(() => {
+    const map: Record<string, number> = {};
+    for (const c of payload.criteria) {
+      map[c.code] = c.weight;
+    }
+    return map;
+  }, [payload.criteria]);
+
+  const criteriaCodes = useMemo(
+    () => payload.criteria.map((c) => c.code),
+    [payload.criteria]
+  );
+
+  const [weightMode, setWeightMode] = useState<WeightInputMode>("auto");
+  const [sliderValues, setSliderValues] = useState<Record<string, number>>(() => {
+    const map: Record<string, number> = {};
+    for (const c of initialData.criteria) {
+      map[c.code] = Math.round(c.weight * 100);
+    }
+    return map;
+  });
+  const [manualInputs, setManualInputs] = useState<Record<string, string>>(() => {
+    const map: Record<string, string> = {};
+    for (const c of initialData.criteria) {
+      map[c.code] = c.weight.toFixed(2);
+    }
+    return map;
+  });
+  const [appliedManualWeights, setAppliedManualWeights] = useState<Record<string, number>>(() => {
+    const map: Record<string, number> = {};
+    for (const c of initialData.criteria) {
+      map[c.code] = c.weight;
+    }
+    return map;
+  });
+  const [activePresetId, setActivePresetId] = useState<string>("default");
+  const [manualAppliedNotice, setManualAppliedNotice] = useState(false);
+
+  const autoNormalizedWeights = useMemo(
+    () => normalizeUserWeights(sliderValues, criteriaCodes),
+    [sliderValues, criteriaCodes]
+  );
+
+  const parsedManualWeights = useMemo(() => {
+    const map: Record<string, number> = {};
+    for (const code of criteriaCodes) {
+      const raw = manualInputs[code];
+      const num = raw === "" || raw == null ? Number.NaN : Number(raw);
+      map[code] = num;
+    }
+    return map;
+  }, [manualInputs, criteriaCodes]);
+
+  const manualValidation = useMemo(
+    () => validateManualWeights(parsedManualWeights, criteriaCodes),
+    [parsedManualWeights, criteriaCodes]
+  );
+
+  const activeWeights = weightMode === "auto" ? autoNormalizedWeights : appliedManualWeights;
+
+  const isCustomWeights = useMemo(
+    () =>
+      criteriaCodes.some(
+        (code) => Math.abs((activeWeights[code] ?? 0) - (defaultWeightsMap[code] ?? 0)) > 0.001
+      ),
+    [criteriaCodes, activeWeights, defaultWeightsMap]
+  );
+
+  const hasPendingManualChanges = useMemo(() => {
+    if (weightMode !== "manual" || !manualValidation.valid) return false;
+    return criteriaCodes.some(
+      (code) => Math.abs((parsedManualWeights[code] ?? 0) - (appliedManualWeights[code] ?? 0)) > 0.0005
+    );
+  }, [weightMode, manualValidation.valid, criteriaCodes, parsedManualWeights, appliedManualWeights]);
+
+  const activeCriteria = useMemo(
+    () =>
+      payload.criteria.map((c) => ({
+        ...c,
+        weight: activeWeights[c.code] ?? c.weight,
+      })),
+    [payload.criteria, activeWeights]
+  );
+
+  const computedData = useMemo(
+    () => recalculateRecommendationsWithWeights(payload.data, criteriaCodes, activeWeights),
+    [payload.data, criteriaCodes, activeWeights]
+  );
+
+  const applyWeightValues = useCallback(
+    (weights: Record<string, number>, presetId: string) => {
+      const nextSliders: Record<string, number> = {};
+      const nextManualStrings: Record<string, string> = {};
+      const nextApplied: Record<string, number> = {};
+
+      for (const code of criteriaCodes) {
+        const w = weights[code] ?? defaultWeightsMap[code] ?? 0;
+        nextSliders[code] = Math.round(w * 100);
+        nextManualStrings[code] = w.toFixed(2);
+        nextApplied[code] = parseFloat(w.toFixed(4));
+      }
+
+      setSliderValues(nextSliders);
+      setManualInputs(nextManualStrings);
+      setAppliedManualWeights(nextApplied);
+      setActivePresetId(presetId);
+      setManualAppliedNotice(false);
+    },
+    [criteriaCodes, defaultWeightsMap]
+  );
+
+  const handleSwitchWeightMode = (nextMode: WeightInputMode) => {
+    if (nextMode === weightMode) return;
+    if (nextMode === "manual") {
+      // Sinkronkan input manual dari bobot aktif saat ini
+      const syncedStrings: Record<string, string> = {};
+      const syncedApplied: Record<string, number> = {};
+      for (const code of criteriaCodes) {
+        const w = autoNormalizedWeights[code] ?? defaultWeightsMap[code] ?? 0;
+        syncedStrings[code] = w.toFixed(2);
+        syncedApplied[code] = w;
+      }
+      setManualInputs(syncedStrings);
+      setAppliedManualWeights(syncedApplied);
+    } else {
+      // Sinkronkan slider dari bobot manual yang sudah diterapkan
+      const syncedSliders: Record<string, number> = {};
+      for (const code of criteriaCodes) {
+        const w = appliedManualWeights[code] ?? defaultWeightsMap[code] ?? 0;
+        syncedSliders[code] = Math.round(w * 100);
+      }
+      setSliderValues(syncedSliders);
+    }
+    setManualAppliedNotice(false);
+    setWeightMode(nextMode);
+  };
+
+  const handleSliderChange = (code: string, value: number) => {
+    setSliderValues((prev) => ({ ...prev, [code]: value }));
+    setActivePresetId("custom");
+  };
+
+  const handleManualInputChange = (code: string, value: string) => {
+    setManualInputs((prev) => ({ ...prev, [code]: value }));
+    setActivePresetId("custom");
+    setManualAppliedNotice(false);
+  };
+
+  const handleApplyManualWeights = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!manualValidation.valid) return;
+    const nextApplied: Record<string, number> = {};
+    const nextSliders: Record<string, number> = {};
+    for (const code of criteriaCodes) {
+      const w = parseFloat((parsedManualWeights[code] ?? 0).toFixed(4));
+      nextApplied[code] = w;
+      nextSliders[code] = Math.round(w * 100);
+    }
+    setAppliedManualWeights(nextApplied);
+    setSliderValues(nextSliders);
+    setManualAppliedNotice(true);
+  };
+
+  const handleResetWeights = () => {
+    applyWeightValues(defaultWeightsMap, "default");
+  };
 
   const abortRef = useRef<AbortController | null>(null);
 
@@ -291,8 +468,10 @@ export function RekomendasiClient({ initialData }: { initialData: Recommendation
     handleSelectPreset(defaultPreset);
   };
 
-  const topCards = payload.data.slice(0, 12);
-  const tableRows = showAllRows ? payload.data.slice(0, 30) : payload.data.slice(0, 12);
+  const topCards = computedData.slice(0, 12);
+  const tableRows = showAllRows ? computedData.slice(0, 30) : computedData.slice(0, 12);
+
+  const weightSignature = criteriaCodes.map((code) => (activeWeights[code] ?? 0).toFixed(4)).join("-");
 
   return (
     <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-14 py-8 sm:py-10 lg:py-14 text-left text-ink">
@@ -306,18 +485,28 @@ export function RekomendasiClient({ initialData }: { initialData: Recommendation
             Rekomendasi Untukmu
           </h1>
           <p className="text-[13.5px] text-body mt-2 max-w-3xl leading-relaxed">
-            Pilih titik acuan lokasi untuk menghitung ulang jarak (kriteria C3) dan peringkat kos
-            secara langsung menggunakan metode SPK Simple Additive Weighting (SAW).
+            Atur titik acuan lokasi dan bobot prioritas kriteriamu sendiri (C1 sampai C5) untuk
+            menghitung ulang skor serta rincian matriks metode SPK Simple Additive Weighting (SAW)
+            secara langsung.
           </p>
         </div>
 
-        <a
-          href="#transparansi-saw"
-          className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 border border-hairline bg-white hover:border-ink text-[13px] font-medium text-ink transition-colors flex-shrink-0 focus-visible:outline-2 focus-visible:outline-skycta"
-        >
-          <SlidersHorizontal className="w-4 h-4 text-skytext" aria-hidden="true" />
-          Lihat Rincian SAW
-        </a>
+        <div className="flex flex-wrap items-center gap-2 flex-shrink-0">
+          <a
+            href="#atur-bobot-saw"
+            className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 bg-skycta hover:bg-skyctahover text-[13px] font-semibold text-ink transition-colors focus-visible:outline-2 focus-visible:outline-ink"
+          >
+            <SlidersHorizontal className="w-4 h-4 text-ink" aria-hidden="true" />
+            Atur Bobot SAW
+          </a>
+          <a
+            href="#transparansi-saw"
+            className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 border border-hairline bg-white hover:border-ink text-[13px] font-medium text-ink transition-colors focus-visible:outline-2 focus-visible:outline-skycta"
+          >
+            <Calculator className="w-4 h-4 text-skytext" aria-hidden="true" />
+            Lihat Perhitungan SAW
+          </a>
+        </div>
       </div>
 
       {/* Pemilih Lokasi Referensi */}
@@ -476,6 +665,314 @@ export function RekomendasiClient({ initialData }: { initialData: Recommendation
         )}
       </section>
 
+      {/* Pengaturan Bobot Kriteria SAW oleh User (Opsi A: Otomatis Slider & Opsi B: Manual Total = 1.00) */}
+      {activeCriteria.length > 0 && (
+        <section
+          id="atur-bobot-saw"
+          aria-labelledby="weight-picker-heading"
+          className="mt-6 bg-white border border-hairline p-4 sm:p-6 space-y-5"
+        >
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-hairline">
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <h2
+                  id="weight-picker-heading"
+                  className="font-display font-semibold text-[16px] text-ink flex items-center gap-2"
+                >
+                  <SlidersHorizontal className="w-4 h-4 text-skytext" aria-hidden="true" />
+                  Atur Bobot Kriteria SAW
+                </h2>
+                <span
+                  className={`text-[11px] font-semibold px-2.5 py-0.5 border ${
+                    isCustomWeights
+                      ? "bg-skycta/20 text-skytext border-skycta/40"
+                      : "bg-surface text-body border-hairline"
+                  }`}
+                >
+                  {isCustomWeights ? "Bobot Kustom Aktif" : "Bobot Default Sistem"}
+                </span>
+              </div>
+              <p className="text-xs text-body mt-1">
+                Pilih mode slider otomatis (total selalu dinormalisasi ke 100%) atau input manual
+                (total wajib tepat 1.00). Perubahan hanya berlaku pada perhitunganmu saat ini.
+              </p>
+            </div>
+
+            {/* Switcher Opsi A & Opsi B */}
+            <div
+              role="tablist"
+              aria-label="Mode input bobot kriteria"
+              className="inline-flex border border-hairline bg-surface p-1 self-start lg:self-auto"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={weightMode === "auto"}
+                onClick={() => handleSwitchWeightMode("auto")}
+                className={`min-h-[38px] px-3.5 text-xs font-semibold transition-colors cursor-pointer ${
+                  weightMode === "auto"
+                    ? "bg-ink text-white"
+                    : "text-body hover:text-ink"
+                }`}
+              >
+                Otomatis (Slider)
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={weightMode === "manual"}
+                onClick={() => handleSwitchWeightMode("manual")}
+                className={`min-h-[38px] px-3.5 text-xs font-semibold transition-colors cursor-pointer ${
+                  weightMode === "manual"
+                    ? "bg-ink text-white"
+                    : "text-body hover:text-ink"
+                }`}
+              >
+                Manual (Total = 1.00)
+              </button>
+            </div>
+          </div>
+
+          {/* Preset Cepat Prioritas */}
+          <div className="space-y-2">
+            <p className="text-[11px] uppercase tracking-[0.08em] text-muted font-medium">
+              Preset Prioritas Cepat
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={handleResetWeights}
+                aria-pressed={activePresetId === "default" && !isCustomWeights}
+                className={`min-h-[40px] px-3.5 text-xs font-semibold border transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-skycta ${
+                  activePresetId === "default" && !isCustomWeights
+                    ? "bg-ink text-white border-ink"
+                    : "bg-white text-ink border-hairline hover:border-ink"
+                }`}
+              >
+                Default Sistem
+              </button>
+              {USER_WEIGHT_PRESETS.map((preset) => {
+                const selected = activePresetId === preset.id;
+                return (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    onClick={() => applyWeightValues(preset.weights, preset.id)}
+                    aria-pressed={selected}
+                    title={preset.description}
+                    className={`min-h-[40px] px-3.5 text-xs font-semibold border transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-skycta ${
+                      selected
+                        ? "bg-ink text-white border-ink"
+                        : "bg-white text-ink border-hairline hover:border-ink"
+                    }`}
+                  >
+                    {preset.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Form Kontrol 5 Kriteria */}
+          {weightMode === "auto" ? (
+            <div className="space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+                {activeCriteria.map((c) => {
+                  const sliderVal = sliderValues[c.code] ?? Math.round(c.weight * 100);
+                  const isCost = c.attribute === "COST";
+                  const pct = Math.round(c.weight * 100);
+                  return (
+                    <div
+                      key={c.code}
+                      className="bg-surface border border-hairline p-3.5 flex flex-col gap-2.5"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-mono text-xs font-bold px-2 py-0.5 bg-white border border-hairline text-ink">
+                          {c.code}
+                        </span>
+                        <span
+                          className={`text-[10px] font-semibold px-2 py-0.5 ${
+                            isCost
+                              ? "bg-ink text-white"
+                              : "bg-skycta/20 text-skytext border border-skycta/40"
+                          }`}
+                        >
+                          {c.attribute}
+                        </span>
+                      </div>
+
+                      <div>
+                        <label
+                          htmlFor={`slider-${c.code}`}
+                          className="font-display font-semibold text-[13px] text-ink block"
+                        >
+                          {c.name}
+                        </label>
+                        <p className="font-mono text-xs text-skytext font-semibold mt-0.5">
+                          w = {c.weight.toFixed(2)} ({pct}%)
+                        </p>
+                      </div>
+
+                      <input
+                        id={`slider-${c.code}`}
+                        type="range"
+                        min={0}
+                        max={100}
+                        step={5}
+                        value={sliderVal}
+                        onChange={(e) => handleSliderChange(c.code, Number(e.target.value))}
+                        aria-label={`Prioritas ${c.code} ${c.name}`}
+                        className="w-full accent-ink cursor-pointer"
+                      />
+
+                      <div className="flex items-center justify-between text-[10px] text-muted font-mono">
+                        <span>Skala: {sliderVal}</span>
+                        <span>Default: {(defaultWeightsMap[c.code] ?? 0).toFixed(2)}</span>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-hairline">
+                <div className="flex items-center gap-2 text-xs text-body">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" aria-hidden="true" />
+                  <span>
+                    Total bobot otomatis dinormalisasi ke{" "}
+                    <strong className="font-mono text-ink">1.00 (100%)</strong>. Peringkat dan
+                    tabel SAW langsung terhitung ulang.
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleResetWeights}
+                  disabled={!isCustomWeights}
+                  className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3.5 bg-white border border-hairline hover:border-ink text-xs font-semibold text-ink transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed self-start sm:self-auto"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+                  Reset Default
+                </button>
+              </div>
+            </div>
+          ) : (
+            <form onSubmit={handleApplyManualWeights} className="space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+                {payload.criteria.map((c) => {
+                  const inputStr = manualInputs[c.code] ?? c.weight.toFixed(2);
+                  const numericVal = parsedManualWeights[c.code];
+                  const isCost = c.attribute === "COST";
+                  const pctLabel =
+                    Number.isFinite(numericVal) && numericVal >= 0
+                      ? `${Math.round(numericVal * 100)}%`
+                      : "-";
+                  return (
+                    <div
+                      key={c.code}
+                      className="bg-surface border border-hairline p-3.5 flex flex-col gap-2"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-mono text-xs font-bold px-2 py-0.5 bg-white border border-hairline text-ink">
+                          {c.code}
+                        </span>
+                        <span
+                          className={`text-[10px] font-semibold px-2 py-0.5 ${
+                            isCost
+                              ? "bg-ink text-white"
+                              : "bg-skycta/20 text-skytext border border-skycta/40"
+                          }`}
+                        >
+                          {c.attribute}
+                        </span>
+                      </div>
+
+                      <label
+                        htmlFor={`manual-${c.code}`}
+                        className="font-display font-semibold text-[13px] text-ink"
+                      >
+                        {c.name}
+                      </label>
+
+                      <div className="flex items-center gap-2">
+                        <input
+                          id={`manual-${c.code}`}
+                          type="number"
+                          min={0}
+                          max={1}
+                          step={0.01}
+                          value={inputStr}
+                          onChange={(e) => handleManualInputChange(c.code, e.target.value)}
+                          aria-label={`Bobot manual ${c.code} ${c.name}`}
+                          className="w-full min-h-[40px] px-3 bg-white border border-hairline text-sm font-mono font-semibold text-ink focus-visible:outline-2 focus-visible:outline-skycta"
+                        />
+                        <span className="font-mono text-xs text-muted w-10 text-right shrink-0">
+                          {pctLabel}
+                        </span>
+                      </div>
+
+                      <p className="text-[10px] text-muted font-mono">
+                        Aktif: {(appliedManualWeights[c.code] ?? c.weight).toFixed(2)} · Default:{" "}
+                        {(defaultWeightsMap[c.code] ?? c.weight).toFixed(2)}
+                      </p>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pt-3 border-t border-hairline">
+                <div className="text-xs">
+                  <p className="font-semibold text-ink">
+                    Total Bobot Input:{" "}
+                    <span
+                      className={`font-mono ${
+                        manualValidation.valid ? "text-emerald-700" : "text-destructive"
+                      }`}
+                    >
+                      {manualValidation.total.toFixed(2)} ({Math.round(manualValidation.total * 100)}%)
+                    </span>
+                  </p>
+                  {manualValidation.error ? (
+                    <p role="alert" className="text-destructive mt-0.5">
+                      {manualValidation.error}
+                    </p>
+                  ) : manualAppliedNotice && !hasPendingManualChanges ? (
+                    <p className="text-emerald-700 mt-0.5">
+                      Bobot manual berhasil diterapkan ke peringkat dan tabel perhitungan SAW.
+                    </p>
+                  ) : hasPendingManualChanges ? (
+                    <p className="text-skytext mt-0.5">
+                      Total bobot valid. Klik Hitung Rekomendasi untuk memperbarui peringkat.
+                    </p>
+                  ) : (
+                    <p className="text-body mt-0.5">
+                      Total bobot tepat 1.00 (100%) dan siap dihitung.
+                    </p>
+                  )}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleResetWeights}
+                    className="inline-flex items-center justify-center gap-1.5 min-h-[42px] px-3.5 bg-white border border-hairline hover:border-ink text-xs font-semibold text-ink transition-colors cursor-pointer"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+                    Reset Default
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={!manualValidation.valid}
+                    className="inline-flex items-center justify-center gap-2 min-h-[42px] px-5 bg-skycta hover:bg-skyctahover text-ink text-xs font-semibold transition-colors cursor-pointer disabled:bg-surface disabled:text-muted disabled:border disabled:border-hairline disabled:cursor-not-allowed"
+                  >
+                    <Calculator className="w-4 h-4" aria-hidden="true" />
+                    Hitung Rekomendasi
+                  </button>
+                </div>
+              </div>
+            </form>
+          )}
+        </section>
+      )}
+
       {/* Error State API */}
       {errorMessage && (
         <div
@@ -518,8 +1015,8 @@ export function RekomendasiClient({ initialData }: { initialData: Recommendation
               12 Kos Terbaik dari {activeReferenceLabel}
             </h2>
             <p className="text-xs text-body mt-0.5">
-              Menampilkan {topCards.length} dari {payload.data.length} kos aktif yang diurutkan
-              berdasarkan nilai akhir SAW tertinggi.
+              Menampilkan {topCards.length} dari {computedData.length} kos aktif yang diurutkan
+              berdasarkan nilai akhir SAW tertinggi ({isCustomWeights ? "bobot pilihanmu" : "bobot default"}).
             </p>
           </div>
           {isLoading && (
@@ -556,7 +1053,7 @@ export function RekomendasiClient({ initialData }: { initialData: Recommendation
           </div>
         ) : topCards.length > 0 ? (
           <motion.div
-            key={`${payload.reference.lat.toFixed(4)}-${payload.reference.lng.toFixed(4)}`}
+            key={`${payload.reference.lat.toFixed(4)}-${payload.reference.lng.toFixed(4)}-${weightSignature}`}
             initial={reduceMotion ? false : { opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.28, ease: "easeOut" }}
@@ -630,10 +1127,10 @@ export function RekomendasiClient({ initialData }: { initialData: Recommendation
           </div>
         </div>
 
-        {/* Kartu Kriteria & Bobot */}
-        {payload.criteria.length > 0 && (
+        {/* Kartu Kriteria & Bobot Aktif */}
+        {activeCriteria.length > 0 && (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-            {payload.criteria.map((c) => {
+            {activeCriteria.map((c) => {
               const ext = payload.extrema[c.code];
               const isCost = c.attribute === "COST";
               return (
@@ -723,13 +1220,13 @@ export function RekomendasiClient({ initialData }: { initialData: Recommendation
             })}
           </div>
 
-          {payload.data.length > 12 && (
+          {computedData.length > 12 && (
             <button
               type="button"
               onClick={() => setShowAllRows((prev) => !prev)}
               className="min-h-[44px] px-4 bg-white border border-hairline hover:border-ink text-xs font-medium text-ink cursor-pointer transition-colors self-start sm:self-auto focus-visible:outline-2 focus-visible:outline-skycta"
             >
-              {showAllRows ? "Tampilkan 12 Teratas" : `Tampilkan 30 Teratas (${payload.data.length} total)`}
+              {showAllRows ? "Tampilkan 12 Teratas" : `Tampilkan 30 Teratas (${computedData.length} total)`}
             </button>
           )}
         </div>
@@ -753,12 +1250,12 @@ export function RekomendasiClient({ initialData }: { initialData: Recommendation
                   <th className="py-3 px-4 font-semibold">Rank</th>
                   <th className="py-3 px-4 font-semibold">Nama Kos</th>
                   <th className="py-3 px-4 font-semibold text-right">Jarak</th>
-                  {payload.criteria.map((c) => (
+                  {activeCriteria.map((c) => (
                     <th key={c.code} className="py-3 px-3 font-semibold text-right">
                       {c.code}
                       <span className="block text-[10px] font-normal text-muted normal-case">
                         {matrixTab === "weighted"
-                          ? `w=${c.weight}`
+                          ? `w=${c.weight.toFixed(2)}`
                           : matrixTab === "raw"
                             ? c.attribute
                             : `r_${c.code.slice(1)}`}
@@ -792,7 +1289,7 @@ export function RekomendasiClient({ initialData }: { initialData: Recommendation
                         <td className="py-3 px-4 text-right font-mono text-xs text-body whitespace-nowrap">
                           {formatDistance(item.distanceMeters)}
                         </td>
-                        {payload.criteria.map((c) => {
+                        {activeCriteria.map((c) => {
                           const value =
                             matrixTab === "weighted"
                               ? (item.saw.weightedScores[c.code] ?? 0).toFixed(4)
@@ -837,13 +1334,13 @@ export function RekomendasiClient({ initialData }: { initialData: Recommendation
                       </tr>
                       {isExpanded && (
                         <tr className="bg-surface/80">
-                          <td colSpan={payload.criteria.length + 5} className="px-4 py-4">
+                          <td colSpan={activeCriteria.length + 5} className="px-4 py-4">
                             <div className="space-y-2 text-xs">
                               <p className="font-semibold text-ink">
                                 Rincian Perhitungan {item.name}:
                               </p>
                               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2">
-                                {payload.criteria.map((c) => {
+                                {activeCriteria.map((c) => {
                                   const raw = item.saw.rawScores[c.code] ?? 0;
                                   const norm = item.saw.normalizedScores[c.code] ?? 0;
                                   const weighted = item.saw.weightedScores[c.code] ?? 0;
@@ -859,7 +1356,7 @@ export function RekomendasiClient({ initialData }: { initialData: Recommendation
                                         x = {raw} | r = {norm.toFixed(4)}
                                       </p>
                                       <p className="text-skytext font-semibold mt-0.5">
-                                        {c.weight} × {norm.toFixed(4)} = {weighted.toFixed(4)}
+                                        {c.weight.toFixed(2)} × {norm.toFixed(4)} = {weighted.toFixed(4)}
                                       </p>
                                     </div>
                                   );
@@ -867,10 +1364,10 @@ export function RekomendasiClient({ initialData }: { initialData: Recommendation
                               </div>
                               <p className="font-mono text-[11px] text-ink pt-1">
                                 V ={" "}
-                                {payload.criteria
+                                {activeCriteria
                                   .map(
                                     (c) =>
-                                      `(${c.weight} × ${(item.saw.normalizedScores[c.code] ?? 0).toFixed(4)})`
+                                      `(${c.weight.toFixed(2)} × ${(item.saw.normalizedScores[c.code] ?? 0).toFixed(4)})`
                                   )
                                   .join(" + ")}{" "}
                                 = <strong>{item.score.toFixed(4)}</strong>
@@ -891,8 +1388,7 @@ export function RekomendasiClient({ initialData }: { initialData: Recommendation
       {/* Banner Eksplorasi Lanjutan */}
       <div className="mt-10 bg-white border border-hairline p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <p className="text-[13px] text-body leading-relaxed max-w-xl">
-          Ingin memfilter berdasarkan harga maksimal, tipe putra/putri, atau mengatur bobot{" "}
-          <span className="font-semibold text-ink">Prioritas Kamu</span> sendiri?
+          Ingin menyaring kos berdasarkan batas harga maksimal, area spesifik, atau tipe putra/putri?
         </p>
         <Link
           href="/explore"
