@@ -1,11 +1,8 @@
 import NextAuth from "next-auth"
 import Credentials from "next-auth/providers/credentials"
-import { PrismaAdapter } from "@auth/prisma-adapter"
-import { prisma } from "./lib/prisma"
 import bcrypt from "bcryptjs"
 
 export const { handlers, signIn, signOut, auth } = NextAuth({
-  adapter: PrismaAdapter(prisma),
   trustHost: true,
   session: { strategy: "jwt" },
   pages: {
@@ -19,6 +16,8 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
       },
       authorize: async (credentials) => {
         if (!credentials?.email || !credentials?.password) return null
+
+        const { prisma } = await import("./lib/prisma")
 
         const user = await prisma.user.findUnique({
           where: { email: credentials.email as string },
@@ -46,16 +45,14 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
     async jwt({ token, user }) {
       if (user) {
         token.id = user.id
-        // @ts-ignore
-        token.role = user.role
+        token.role = (user as { role?: string }).role
       }
       return token
     },
     async session({ session, token }) {
       if (token && session.user) {
         session.user.id = token.id as string
-        // @ts-ignore
-        session.user.role = token.role
+        ;(session.user as { role?: string }).role = token.role as string
       }
       return session
     },

@@ -4,7 +4,7 @@ import LandingPageInteractive, {
   type LandingKosItem,
 } from "@/components/layout/LandingPageInteractive";
 
-export const revalidate = 300;
+export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
   const [recommendations, totalKos, criteriaCount] = await Promise.all([
