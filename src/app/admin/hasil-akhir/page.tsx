@@ -6,6 +6,8 @@ import { Trophy } from "lucide-react";
 import Link from "next/link";
 import { HasilAkhirTable } from "./HasilAkhirTable";
 
+export const dynamic = "force-dynamic";
+
 export default async function HasilAkhirPage() {
   const { ranked } = await getSAWCalculationDetails();
 

@@ -7,6 +7,8 @@ export const metadata = {
   description: "Kelola detail sub kriteria untuk setiap kriteria penilaian SAW",
 };
 
+export const dynamic = "force-dynamic";
+
 export default async function SubKriteriaPage() {
   const criteria = await prisma.criteria.findMany({
     include: { subCriteria: { orderBy: { score: "asc" } } },

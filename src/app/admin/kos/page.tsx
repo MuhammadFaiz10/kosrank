@@ -2,6 +2,8 @@ import { prisma } from "@/lib/prisma";
 import { AdminKosTable } from "./AdminKosTable";
 import { calculateAndUpdateSAW } from "@/features/saw/engine";
 
+export const dynamic = "force-dynamic";
+
 export default async function AdminKosPage() {
   // Always trigger recalculation on page load to ensure data accuracy
   await calculateAndUpdateSAW();

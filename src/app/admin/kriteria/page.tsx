@@ -9,6 +9,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { CriteriaAccordion } from "./CriteriaAccordion";
 
+export const dynamic = "force-dynamic";
+
 export default async function KriteriaPage() {
   const criteria = await prisma.criteria.findMany({
     include: { subCriteria: { orderBy: { score: "asc" } } },

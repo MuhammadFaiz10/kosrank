@@ -147,124 +147,116 @@ export default function LandingPageInteractive({
 
   return (
     <div className="w-full text-ink">
-      {/* ─── BAGIAN 1: MASTHEAD KORAN VINTAGE (EXACT POSTER2.JPEG) ─── */}
-      <section className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-14 pt-6 sm:pt-10 pb-8">
-        <div className="border-t-[3px] border-ink pt-4 pb-5 text-center">
-          <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-crimson font-bold">
-            Pameran Digital Kreatif Presents · Edisi 2026
-          </p>
-          <h1 className="font-display font-black text-[34px] sm:text-[52px] lg:text-[68px] leading-[1.02] tracking-[-0.03em] text-ink uppercase mt-2">
-            PILIH KOS UBSI MARGONDA
-          </h1>
-          <p className="font-display font-bold text-[16px] sm:text-[21px] text-ink mt-2 tracking-[-0.01em]">
-            Kelompok: Apollo - 19.7E.01
-          </p>
+      {/* ─── BAGIAN 1: HERO BROADSHEET BERLATAR GAMBAR ─── */}
+      <section className="relative isolate flex min-h-[calc(100svh-6rem)] flex-col justify-center overflow-hidden border-b-[3px] border-ink">
+        <div className="hero-cinematic absolute inset-0 -z-20" aria-hidden="true">
+          <img
+            src="/images/hero-bg.webp"
+            alt=""
+            width={1818}
+            height={2272}
+            fetchPriority="high"
+            className="absolute inset-0 h-full w-full object-cover object-center"
+          />
+          <img
+            src="/images/hero-tentacle-top.webp"
+            alt=""
+            width={1818}
+            height={2272}
+            className="hero-tentacle-top absolute inset-0 h-full w-full object-cover object-center"
+          />
+          <img
+            src="/images/hero-tentacle-bottom.webp"
+            alt=""
+            width={1818}
+            height={2272}
+            className="hero-tentacle-bottom absolute inset-0 h-full w-full object-cover object-center"
+          />
+          <img
+            src="/images/hero-person.webp"
+            alt=""
+            width={1818}
+            height={2272}
+            className="hero-person absolute inset-0 h-full w-full object-cover object-center"
+          />
         </div>
+        <div
+          className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgba(26,21,18,0.85)_0%,rgba(26,21,18,0.45)_32%,rgba(26,21,18,0.45)_68%,rgba(26,21,18,0.88)_100%)]"
+          aria-hidden="true"
+        />
 
-        <div className="broadsheet-rule" aria-hidden="true" />
-
-        {/* ─── HERO BROADSHEET: KOLOM EDITORIAL KIRI + POSTER MERAH KANAN (EXACT POSTER.JPEG & POSTER2.JPEG) ─── */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 pt-8 items-start">
-          {/* Kiri: 2 kolom koran ("Apa itu PilKos?" + "Keunggulan Utama") + Kotak Pencarian & Aksi */}
-          <div className="lg:col-span-7 flex flex-col gap-7 text-left">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 sm:gap-8">
-              <div className="space-y-3">
-                <h2 className="font-display font-extrabold text-[26px] sm:text-[30px] leading-[1.1] text-ink">
-                  Apa itu PiLKos?
-                </h2>
-                <p className="text-[14.5px] text-body leading-[1.7]">
-                  Membantu mahasiswa UBSI Margonda memilih kos yang sesuai kebutuhan secara cepat,
-                  efektif, dan objektif. Aplikasi web berbasis sistem pendukung keputusan yang
-                  menerapkan metode SAW untuk memudahkan mahasiswa menemukan hunian kos terbaik.
-                </p>
-              </div>
-
-              <div className="space-y-3 sm:border-l sm:border-ink/30 sm:pl-7">
-                <h2 className="font-display font-extrabold text-[26px] sm:text-[30px] leading-[1.1] text-ink">
-                  Keunggulan Utama
-                </h2>
-                <p className="text-[14.5px] text-body leading-[1.7]">
-                  Menghilangkan tebakan dalam mencari kos. Aplikasi kami mengolah data hunian secara
-                  transparan, memberikan rekomendasi objektif yang disesuaikan dengan anggaran,
-                  fasilitas, serta jarak ke kampus UBSI Margonda.
-                </p>
-              </div>
-            </div>
-
-            {/* Panel Aksi Utama: Cari Kos & Buka Perhitungan Bobot SAW */}
-            <div className="bg-paper poster-frame p-5 sm:p-6 space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ink/25 pb-3">
-                <span className="font-mono text-[11px] uppercase tracking-[0.14em] font-bold text-crimson">
-                  Pencarian Cepat &amp; Kalkulator SAW
-                </span>
-                <span className="font-mono text-[11px] text-muted">
-                  {totalKos} kos aktif · {criteriaCount} kriteria SAW
-                </span>
-              </div>
-
-              <form onSubmit={handleHeroSearch} className="flex flex-col sm:flex-row gap-2.5">
-                <div className="flex-1 flex items-center gap-2.5 bg-parchment border-[1.5px] border-ink px-3.5 min-h-[46px]">
-                  <MapPin className="w-4 h-4 text-crimson shrink-0" aria-hidden="true" />
-                  <input
-                    type="text"
-                    value={heroQuery}
-                    onChange={(e) => setHeroQuery(e.target.value)}
-                    placeholder="Ketik area (Beji, Cinere, Cimanggis) atau nama kos..."
-                    aria-label="Cari area atau nama kos"
-                    className="w-full bg-transparent text-[13.5px] text-ink placeholder:text-muted focus:outline-none"
-                  />
-                </div>
-                <button
-                  type="submit"
-                  className="min-h-[46px] px-6 bg-crimson hover:bg-crimson-hover text-cream border-[1.5px] border-ink font-display font-bold text-[14px] inline-flex items-center justify-center gap-2 transition-colors cursor-pointer shrink-0"
-                >
-                  <Search className="w-4 h-4" aria-hidden="true" />
-                  <span>Cari Kos</span>
-                </button>
-              </form>
-
-              <div className="flex flex-wrap items-center gap-3 pt-1">
-                <Link
-                  href="/rekomendasi"
-                  className="min-h-[44px] px-5 bg-ink hover:bg-crimson text-cream border-[1.5px] border-ink font-semibold text-[13px] inline-flex items-center justify-center gap-2 transition-colors"
-                >
-                  <SlidersHorizontal className="w-4 h-4 text-skycta" aria-hidden="true" />
-                  <span>Lihat Rekomendasi</span>
-                  <ArrowRight className="w-4 h-4" aria-hidden="true" />
-                </Link>
-
-                <Link
-                  href="/explore"
-                  className="min-h-[44px] px-4 bg-parchment hover:bg-surface text-ink border-[1.5px] border-ink font-semibold text-[13px] inline-flex items-center justify-center transition-colors"
-                >
-                  Jelajahi Semua ({totalKos})
-                </Link>
-              </div>
-            </div>
-
-            {/* Kutipan tulisan tangan bergaya catatan koran */}
-            <p className="font-hand text-[22px] sm:text-[25px] text-crimson leading-snug">
-              &ldquo;Atur bobot harga, fasilitas, dan jarak sesuai kebutuhanmu. Biar rumus SAW yang
-              menghitung skor terbaiknya.&rdquo;
+        <div className="relative max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-14 pt-6 sm:pt-10 pb-10">
+          <div className="border-t-[3px] border-cream/60 pt-4 pb-5 text-center">
+            <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-cream font-bold">
+              Pameran Digital Kreatif Presents · Edisi 2026
+            </p>
+            <h1 className="font-display font-black text-[34px] sm:text-[52px] lg:text-[68px] leading-[1.02] tracking-[-0.03em] text-cream uppercase mt-2">
+              PILIH KOS UBSI MARGONDA
+            </h1>
+            <p className="font-display font-bold text-[16px] sm:text-[21px] text-cream/90 mt-2 tracking-[-0.01em]">
+              Kelompok: Apollo - 19.7E.01
             </p>
           </div>
 
-          {/* Kanan: Bingkai Poster Sinematik Merah PiLKos (exact poster.jpeg) */}
-          <div className="lg:col-span-5">
-            <div className="poster-crimson poster-frame p-2.5 sm:p-3">
-              <div className="relative aspect-[4/5] w-full overflow-hidden border-[1.5px] border-cream/35 bg-dark">
-                <img
-                  src="/images/poster-hero.jpeg"
-                  alt="Poster PiLKos — Website Pemilihan Kos Terbaik untuk Mahasiswa UBSI Margonda Kampus A"
-                  fetchPriority="high"
-                  className="w-full h-full object-cover"
-                />
-              </div>
-              <div className="mt-2.5 pt-2 border-t border-cream/25 flex items-center justify-between gap-2 px-1 text-[11px] font-mono text-cream">
-                <span className="uppercase tracking-[0.1em]">PiLKos · UBSI Margonda</span>
-                <span className="text-skycta font-semibold">SPK SAW Real-Time</span>
+          <div className="border-t-[3px] border-b border-cream/40 h-[7px] w-full" aria-hidden="true" />
+
+          <div className="flex flex-col items-center gap-7 pt-8">
+            <div className="w-full max-w-xl text-left">
+              <div className="bg-paper poster-frame p-5 sm:p-6 space-y-4 text-ink">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ink/25 pb-3">
+                  <span className="font-mono text-[11px] uppercase tracking-[0.14em] font-bold text-crimson">
+                    Pencarian Cepat &amp; Kalkulator SAW
+                  </span>
+                  <span className="font-mono text-[11px] text-muted">
+                    {totalKos} kos aktif · {criteriaCount} kriteria SAW
+                  </span>
+                </div>
+
+                <form onSubmit={handleHeroSearch} className="flex flex-col sm:flex-row gap-2.5">
+                  <div className="flex-1 flex items-center gap-2.5 bg-parchment border-[1.5px] border-ink px-3.5 min-h-[46px]">
+                    <MapPin className="w-4 h-4 text-crimson shrink-0" aria-hidden="true" />
+                    <input
+                      type="text"
+                      value={heroQuery}
+                      onChange={(e) => setHeroQuery(e.target.value)}
+                      placeholder="Ketik area (Beji, Cinere, Cimanggis) atau nama kos..."
+                      aria-label="Cari area atau nama kos"
+                      className="w-full bg-transparent text-[13.5px] text-ink placeholder:text-muted focus:outline-none"
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    className="min-h-[46px] px-6 bg-crimson hover:bg-crimson-hover text-cream border-[1.5px] border-ink font-display font-bold text-[14px] inline-flex items-center justify-center gap-2 transition-colors cursor-pointer shrink-0"
+                  >
+                    <Search className="w-4 h-4" aria-hidden="true" />
+                    <span>Cari Kos</span>
+                  </button>
+                </form>
+
+                <div className="flex flex-wrap items-center gap-3 pt-1">
+                  <Link
+                    href="/rekomendasi"
+                    className="min-h-[44px] px-5 bg-ink hover:bg-crimson text-cream border-[1.5px] border-ink font-semibold text-[13px] inline-flex items-center justify-center gap-2 transition-colors"
+                  >
+                    <SlidersHorizontal className="w-4 h-4 text-skycta" aria-hidden="true" />
+                    <span>Lihat Rekomendasi</span>
+                    <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                  </Link>
+
+                  <Link
+                    href="/explore"
+                    className="min-h-[44px] px-4 bg-parchment hover:bg-surface text-ink border-[1.5px] border-ink font-semibold text-[13px] inline-flex items-center justify-center transition-colors"
+                  >
+                    Jelajahi Semua ({totalKos})
+                  </Link>
+                </div>
               </div>
             </div>
+
+            <p className="font-hand text-[22px] sm:text-[25px] text-cream/90 leading-snug text-center max-w-2xl">
+              &ldquo;Atur bobot harga, fasilitas, dan jarak sesuai kebutuhanmu. Biar rumus SAW yang
+              menghitung skor terbaiknya.&rdquo;
+            </p>
           </div>
         </div>
       </section>

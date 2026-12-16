@@ -194,6 +194,77 @@
   box-shadow: 3px 3px 0px #1A1512;
 }
 
+@keyframes hero-cinematic {
+  0%,
+  100% {
+    transform: scale(1.04) translate3d(0, 0, 0);
+  }
+  50% {
+    transform: scale(1.1) translate3d(-1.2%, -1.6%, 0);
+  }
+}
+
+.hero-cinematic {
+  animation: hero-cinematic 40s ease-in-out infinite;
+  will-change: transform;
+}
+
+@keyframes hero-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.hero-person {
+  transform-origin: 51.5% 51.6%;
+  animation: hero-spin 44s linear infinite;
+  will-change: transform;
+}
+
+@keyframes hero-tentacle-top-sway {
+  0%,
+  100% {
+    transform: rotate(-1.4deg);
+  }
+  50% {
+    transform: rotate(1.4deg);
+  }
+}
+
+.hero-tentacle-top {
+  transform-origin: 95% 0%;
+  animation: hero-tentacle-top-sway 9s ease-in-out infinite;
+  will-change: transform;
+}
+
+@keyframes hero-tentacle-bottom-sway {
+  0%,
+  100% {
+    transform: rotate(-2.2deg);
+  }
+  50% {
+    transform: rotate(2.6deg);
+  }
+}
+
+.hero-tentacle-bottom {
+  transform-origin: 100% 45%;
+  animation: hero-tentacle-bottom-sway 7s ease-in-out infinite;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-cinematic,
+  .hero-person,
+  .hero-tentacle-top,
+  .hero-tentacle-bottom {
+    animation: none;
+  }
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
