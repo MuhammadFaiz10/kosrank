@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import {
   AnimatePresence,
@@ -10,12 +11,12 @@ import {
 } from "framer-motion";
 import {
   ArrowRight,
-  Building2,
   Calculator,
+  ChevronDown,
   Compass,
-  Database,
-  ExternalLink,
   MapPin,
+  Search,
+  SlidersHorizontal,
 } from "lucide-react";
 import { KosCard } from "@/components/cards/KosCard";
 import { KosMiniMap, type MiniMapPoint } from "@/components/KosMiniMap";
@@ -43,55 +44,57 @@ interface LandingPageInteractiveProps {
   criteriaCount: number;
 }
 
-const UBSI = { lat: -6.3685, lng: 106.8335, label: "UBSI Margonda" };
+const UBSI_POINT = {
+  lat: -6.3685,
+  lng: 106.8335,
+  label: "UBSI Margonda",
+};
 
-// Foto cadangan asli dari template Brick, dipakai hanya bila katalog belum punya foto.
-const FALLBACK_HERO_IMG =
-  "https://images.unsplash.com/photo-1616594039964-ae9021a400a0?auto=format&fit=crop&w=2000&q=85";
-const FALLBACK_ABOUT_IMG =
-  "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1000&q=85";
-const FALLBACK_BANNER_IMG =
-  "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=1000&q=85";
-
-const CHIP_LOKASI = ["Beji", "Cinere", "Cimanggis", "Limo", "Pancoran Mas", "Sukmajaya"];
-
-const PILLARS = [
+const SAW_STEPS = [
   {
-    icon: Database,
-    title: "Data kos riil sekitar UBSI",
+    num: "01",
+    title: "RATING KECOCOKAN",
     detail:
-      "Katalog berisi kos asli di sekitar Depok dengan harga dan fasilitas yang tercatat rapi.",
+      "Penilaian akurat berdasarkan kriteria harga, fasilitas, ukuran kamar, rating, dan jarak ke kampus.",
   },
   {
-    icon: Compass,
-    title: "Estimasi jarak akurat ke kampus",
+    num: "02",
+    title: "NORMALISASI MATRIKS",
     detail:
-      "Jarak setiap kos dihitung ke titik acuan UBSI Margonda, lengkap dengan estimasi waktu jalan kaki.",
+      "Perhitungan matematis metode SAW untuk perbandingan objektif tanpa bias antara kriteria Cost dan Benefit.",
   },
   {
-    icon: ExternalLink,
-    title: "Lanjut langsung ke Mamikos",
+    num: "03",
+    title: "PEMBOBOTAN KRITERIA",
     detail:
-      "Bandingkan skor rekomendasi dan simulasi biaya di sini, lalu buka listing kos di Mamikos dalam satu klik.",
+      "Sesuaikan prioritas kebutuhanmu secara fleksibel dan terukur lewat slider otomatis atau input bobot manual.",
+  },
+  {
+    num: "04",
+    title: "PERANKINGAN OTOMATIS",
+    detail:
+      "Hasil rekomendasi kos terbaik tersusun rapi dari skor preferensi (V) tertinggi secara real-time.",
   },
 ];
+
+const AREA_FILTERS = ["Semua", "Beji", "Cinere", "Cimanggis", "Sawangan", "Sukmajaya"];
 
 const FAQ_ITEMS = [
   {
     q: "Bagaimana cara mencari kos yang pas?",
-    a: "Gunakan filter area, harga, dan fasilitas di halaman Cari Kos. Aktifkan Prioritas Kamu untuk mengurutkan kos sesuai yang paling kamu utamakan, misalnya harga hemat atau dekat kampus, lalu buka detail kos yang menarik.",
+    a: "Gunakan filter area, harga, dan fasilitas di halaman Cari Kos, atau buka menu Rekomendasi SAW untuk mengatur bobot kriteriamu sendiri lalu melihat urutan kos paling cocok secara otomatis.",
+  },
+  {
+    q: "Bisakah saya mengatur bobot kriteria sendiri?",
+    a: "Bisa. Klik tombol Lihat Rekomendasi untuk masuk ke halaman Rekomendasi SAW, lalu pilih Mode Otomatis (Slider) atau Mode Manual (Total = 1.00) untuk menghitung ulang peringkat dan matriks SAW sesuai prioritasmu.",
   },
   {
     q: "Bagaimana cara memesan kos yang dipilih?",
     a: "Buka halaman detail kos pilihanmu, cek simulasi estimasi biaya sesuai durasi sewa, lalu klik tombol Pesan Kos di Mamikos untuk membuka halaman listing di tab baru.",
   },
   {
-    q: "Apakah transaksi dan pembayaran dilakukan lewat PilKos?",
-    a: "Tidak. PilKos fokus membantu kamu menghitung estimasi biaya dan membandingkan rekomendasi kos secara objektif. Pemesanan dan pembayaran dilanjutkan langsung melalui tautan Mamikos.",
-  },
-  {
     q: "Seberapa akurat jarak ke kampus?",
-    a: "Jarak dihitung dari koordinat kos ke titik acuan UBSI Margonda, ditampilkan dalam meter atau kilometer beserta estimasi waktu jalan kaki di halaman setiap kos.",
+    a: "Jarak dihitung dari koordinat kos ke titik acuan UBSI Margonda Kampus A, ditampilkan dalam meter atau kilometer beserta estimasi waktu jalan kaki di halaman setiap kos.",
   },
 ];
 
@@ -101,8 +104,8 @@ const gridVariants: Variants = {
 };
 
 const gridItem: Variants = {
-  hidden: { opacity: 0, y: 18 },
-  show: { opacity: 1, y: 0, transition: { duration: 0.35, ease: "easeOut" } },
+  hidden: { opacity: 0, y: 16 },
+  show: { opacity: 1, y: 0, transition: { duration: 0.32, ease: "easeOut" } },
 };
 
 export default function LandingPageInteractive({
@@ -110,501 +113,479 @@ export default function LandingPageInteractive({
   totalKos,
   criteriaCount,
 }: LandingPageInteractiveProps) {
-  const [chipAktif, setChipAktif] = useState("");
-  const [query, setQuery] = useState("");
-  const [openFaq, setOpenFaq] = useState<number | null>(0);
+  const router = useRouter();
   const reduce = useReducedMotion();
+  const [heroQuery, setHeroQuery] = useState("");
+  const [selectedArea, setSelectedArea] = useState("Semua");
+  const [openFaq, setOpenFaq] = useState<number | null>(0);
 
-  const areaKos = (k: LandingKosItem) => k.address.split(",")[0].trim();
+  const topFourKos = useMemo(() => initialKos.slice(0, 4), [initialKos]);
 
-  // Katalog yang dilihat = chip area + kata kunci dari kartu pencarian hero (filter live di sisi klien).
-  const katalog = useMemo(() => {
-    const q = query.trim().toLowerCase();
+  const filteredAreaKos = useMemo(() => {
+    if (selectedArea === "Semua") return initialKos.slice(0, 8);
     return initialKos
-      .filter((k) => (chipAktif ? areaKos(k) === chipAktif : true))
-      .filter(
-        (k) =>
-          !q ||
-          k.name.toLowerCase().includes(q) ||
-          k.address.toLowerCase().includes(q) ||
-          k.campus.toLowerCase().includes(q)
-      )
-      .slice(0, 12);
-  }, [chipAktif, query, initialKos]);
+      .filter((k) => k.address.toLowerCase().includes(selectedArea.toLowerCase()))
+      .slice(0, 8);
+  }, [initialKos, selectedArea]);
 
-  const terdekat = useMemo(
-    () => [...initialKos].sort((a, b) => a.distanceMeters - b.distanceMeters).slice(0, 4),
+  const mapPoints: MiniMapPoint[] = useMemo(
+    () =>
+      initialKos.slice(0, 6).map((k) => ({
+        name: k.name.length > 22 ? `${k.name.slice(0, 22)}...` : k.name,
+        lat: k.latitude,
+        lng: k.longitude,
+        distanceMeters: k.distanceMeters,
+      })),
     [initialKos]
   );
 
-  const mapPoints: MiniMapPoint[] = terdekat.map((k) => ({
-    name: k.name.length > 22 ? `${k.name.slice(0, 22)}...` : k.name,
-    lat: k.latitude,
-    lng: k.longitude,
-    distanceMeters: k.distanceMeters,
-  }));
-
-  // Empat kos teratas sesuai urutan rekomendasi (data SAW nyata).
-  const teratas = useMemo(() => initialKos.slice(0, 4), [initialKos]);
-
-  const heroImg = initialKos[0]?.image || FALLBACK_HERO_IMG;
-  const aboutImg = initialKos[1]?.image || FALLBACK_ABOUT_IMG;
-  const bannerImg = initialKos[2]?.image || FALLBACK_BANNER_IMG;
-
-  const motionProps = reduce ? { initial: false as const } : { initial: "hidden" as const };
-
-  const scrollToKatalog = (e: React.FormEvent) => {
+  const handleHeroSearch = (e: React.FormEvent) => {
     e.preventDefault();
-    document.getElementById("katalog")?.scrollIntoView({ behavior: reduce ? "auto" : "smooth" });
+    const q = heroQuery.trim();
+    router.push(q ? `/explore?lokasi=${encodeURIComponent(q)}` : "/explore");
   };
 
   return (
-    <div className="flex flex-col font-sans text-ink bg-white">
-      {/* Hero full-bleed */}
-      <section className="relative w-full min-h-[640px] lg:min-h-[720px] flex items-center overflow-hidden">
-        <img
-          src={heroImg}
-          alt="Interior kos di sekitar kampus UBSI Margonda"
-          fetchPriority="high"
-          className="absolute inset-0 w-full h-full object-cover object-center"
-        />
-        <div
-          className="absolute inset-0"
-          style={{
-            background:
-              "linear-gradient(90deg, rgba(20, 18, 15, 0.56) 0%, rgba(20, 18, 15, 0.34) 48%, rgba(20, 18, 15, 0.12) 100%)",
-          }}
-          aria-hidden="true"
-        />
-
-        <div className="relative z-10 w-full max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-14 py-16 lg:py-24">
-          <div className="max-w-[540px]">
-            <h1 className="text-white text-[2.35rem] sm:text-[3.25rem] lg:text-[3.65rem] font-medium leading-[1.13] tracking-[-0.02em]">
-              Temukan kos terbaik di sekitar UBSI Margonda
-            </h1>
-
-            <p className="text-white/90 text-[14.5px] sm:text-[15.5px] leading-[1.65] mt-5 max-w-[470px]">
-              Bandingkan {totalKos} kos sekitar Depok dari harga, fasilitas, jarak kampus, sampai rating.
-              Rekomendasinya dihitung otomatis, tinggal pilih yang paling pas.
-            </p>
-
-            <div className="mt-8">
-              <Link
-                href="/explore"
-                className="inline-flex items-center gap-3 px-6 py-3.5 border border-white/60 text-white text-[13.5px] font-medium hover:bg-white hover:text-ink transition-colors"
-              >
-                <span>Jelajahi Kos</span>
-                <ArrowRight className="w-4 h-4" aria-hidden="true" />
-              </Link>
-            </div>
-
-            {/* Kartu pencarian mengambang */}
-            <form onSubmit={scrollToKatalog} className="mt-11 bg-white p-6 sm:p-8 max-w-[465px] shadow-[0_20px_50px_rgba(0,0,0,0.16)]">
-              <div className="flex items-center gap-3 pb-3 border-b border-hairline">
-                <MapPin className="w-4 h-4 text-ink/75 shrink-0" aria-hidden="true" />
-                <input
-                  type="text"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Cari kos, area, atau kampus..."
-                  aria-label="Cari kos, area, atau kampus"
-                  className="w-full text-[13px] text-ink placeholder:text-muted bg-transparent"
-                />
-              </div>
-
-              <button
-                type="submit"
-                className="w-full bg-skycta hover:bg-skyctahover text-ink text-[13.5px] font-medium py-3.5 px-6 transition-colors cursor-pointer mt-5"
-              >
-                Cari Kos
-              </button>
-
-              <div className="mt-6 pt-1 flex flex-wrap items-center gap-x-6 gap-y-2 text-[12.5px] font-medium text-ink">
-                <span className="inline-flex items-center gap-2">
-                  <Building2 className="w-4 h-4 text-ink/75" aria-hidden="true" />
-                  <span>{totalKos} Kos Terdata</span>
-                </span>
-                <span className="inline-flex items-center gap-2">
-                  <Calculator className="w-4 h-4 text-ink/75" aria-hidden="true" />
-                  <span>{criteriaCount || 5} Kriteria Dinilai</span>
-                </span>
-              </div>
-            </form>
-          </div>
+    <div className="w-full text-ink">
+      {/* ─── BAGIAN 1: MASTHEAD KORAN VINTAGE (EXACT POSTER2.JPEG) ─── */}
+      <section className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-14 pt-6 sm:pt-10 pb-8">
+        <div className="border-t-[3px] border-ink pt-4 pb-5 text-center">
+          <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-crimson font-bold">
+            Pameran Digital Kreatif Presents · Edisi 2026
+          </p>
+          <h1 className="font-display font-black text-[34px] sm:text-[52px] lg:text-[68px] leading-[1.02] tracking-[-0.03em] text-ink uppercase mt-2">
+            PILIH KOS UBSI MARGONDA
+          </h1>
+          <p className="font-display font-bold text-[16px] sm:text-[21px] text-ink mt-2 tracking-[-0.01em]">
+            Kelompok: Apollo - 19.7E.01
+          </p>
         </div>
-      </section>
 
-      {/* Editorial dua baris: cara PilKos menyusun rekomendasi */}
-      <section className="py-20 lg:py-28 bg-white border-b border-hairline">
-        <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-14 space-y-20 lg:space-y-28">
-          <div className="grid lg:grid-cols-12 gap-10 lg:gap-16 items-center">
-            <div className="lg:col-span-5">
-              <div className="overflow-hidden aspect-[4/4.2] bg-surface">
-                <img
-                  src={aboutImg}
-                  alt="Interior kamar kos"
-                  loading="lazy"
-                  className="w-full h-full object-cover"
-                />
+        <div className="broadsheet-rule" aria-hidden="true" />
+
+        {/* ─── HERO BROADSHEET: KOLOM EDITORIAL KIRI + POSTER MERAH KANAN (EXACT POSTER.JPEG & POSTER2.JPEG) ─── */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 pt-8 items-start">
+          {/* Kiri: 2 kolom koran ("Apa itu PilKos?" + "Keunggulan Utama") + Kotak Pencarian & Aksi */}
+          <div className="lg:col-span-7 flex flex-col gap-7 text-left">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 sm:gap-8">
+              <div className="space-y-3">
+                <h2 className="font-display font-extrabold text-[26px] sm:text-[30px] leading-[1.1] text-ink">
+                  Apa itu PiLKos?
+                </h2>
+                <p className="text-[14.5px] text-body leading-[1.7]">
+                  Membantu mahasiswa UBSI Margonda memilih kos yang sesuai kebutuhan secara cepat,
+                  efektif, dan objektif. Aplikasi web berbasis sistem pendukung keputusan yang
+                  menerapkan metode SAW untuk memudahkan mahasiswa menemukan hunian kos terbaik.
+                </p>
+              </div>
+
+              <div className="space-y-3 sm:border-l sm:border-ink/30 sm:pl-7">
+                <h2 className="font-display font-extrabold text-[26px] sm:text-[30px] leading-[1.1] text-ink">
+                  Keunggulan Utama
+                </h2>
+                <p className="text-[14.5px] text-body leading-[1.7]">
+                  Menghilangkan tebakan dalam mencari kos. Aplikasi kami mengolah data hunian secara
+                  transparan, memberikan rekomendasi objektif yang disesuaikan dengan anggaran,
+                  fasilitas, serta jarak ke kampus UBSI Margonda.
+                </p>
               </div>
             </div>
-            <div className="lg:col-span-7 space-y-6">
-              <p className="text-xs uppercase tracking-[0.12em] text-muted font-medium">
-                Rekomendasi yang bisa dijelaskan
-              </p>
-              <h2 className="text-3xl sm:text-4xl lg:text-[2.65rem] font-medium leading-[1.18] tracking-[-0.02em] text-ink">
-                Urutan kos dihitung dari bobot yang kamu pilih sendiri.
-              </h2>
-              <p className="text-[15px] text-body leading-[1.7]">
-                Metode SAW membandingkan harga, fasilitas, jarak kampus, dan rating setiap kos, lalu
-                mengurutkannya sesuai prioritas yang kamu atur. Bukan hasil tebakan, setiap skor bisa
-                dilacak ke datanya.
-              </p>
-              <div className="pt-2">
+
+            {/* Panel Aksi Utama: Cari Kos & Buka Perhitungan Bobot SAW */}
+            <div className="bg-paper poster-frame p-5 sm:p-6 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ink/25 pb-3">
+                <span className="font-mono text-[11px] uppercase tracking-[0.14em] font-bold text-crimson">
+                  Pencarian Cepat &amp; Kalkulator SAW
+                </span>
+                <span className="font-mono text-[11px] text-muted">
+                  {totalKos} kos aktif · {criteriaCount} kriteria SAW
+                </span>
+              </div>
+
+              <form onSubmit={handleHeroSearch} className="flex flex-col sm:flex-row gap-2.5">
+                <div className="flex-1 flex items-center gap-2.5 bg-parchment border-[1.5px] border-ink px-3.5 min-h-[46px]">
+                  <MapPin className="w-4 h-4 text-crimson shrink-0" aria-hidden="true" />
+                  <input
+                    type="text"
+                    value={heroQuery}
+                    onChange={(e) => setHeroQuery(e.target.value)}
+                    placeholder="Ketik area (Beji, Cinere, Cimanggis) atau nama kos..."
+                    aria-label="Cari area atau nama kos"
+                    className="w-full bg-transparent text-[13.5px] text-ink placeholder:text-muted focus:outline-none"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  className="min-h-[46px] px-6 bg-crimson hover:bg-crimson-hover text-cream border-[1.5px] border-ink font-display font-bold text-[14px] inline-flex items-center justify-center gap-2 transition-colors cursor-pointer shrink-0"
+                >
+                  <Search className="w-4 h-4" aria-hidden="true" />
+                  <span>Cari Kos</span>
+                </button>
+              </form>
+
+              <div className="flex flex-wrap items-center gap-3 pt-1">
                 <Link
                   href="/rekomendasi"
-                  className="inline-flex items-center gap-3 px-6 py-3.5 border border-ink text-ink text-[13.5px] font-medium hover:bg-ink hover:text-white transition-colors"
+                  className="min-h-[44px] px-5 bg-ink hover:bg-crimson text-cream border-[1.5px] border-ink font-semibold text-[13px] inline-flex items-center justify-center gap-2 transition-colors"
                 >
+                  <SlidersHorizontal className="w-4 h-4 text-skycta" aria-hidden="true" />
                   <span>Lihat Rekomendasi</span>
                   <ArrowRight className="w-4 h-4" aria-hidden="true" />
                 </Link>
-              </div>
-            </div>
-          </div>
 
-          <div className="grid lg:grid-cols-12 gap-10 lg:gap-16 items-center">
-            <div className="lg:col-span-5 space-y-5 order-2 lg:order-1">
-              <h3 className="text-2xl sm:text-3xl font-medium leading-snug tracking-[-0.015em] text-ink">
-                Data kos riil di sekitar kampus
-              </h3>
-              <p className="text-[15px] text-body leading-[1.7]">
-                Katalog berisi {totalKos} kos asli di sekitar Depok dengan {criteriaCount || 5} kriteria
-                penilaian. Setiap kos punya estimasi jarak ke titik acuan UBSI Margonda beserta waktu
-                jalan kaki, jadi kamu tahu seberapa dekat sebelum survei.
-              </p>
-            </div>
-            <div className="lg:col-span-7 order-1 lg:order-2">
-              <div className="overflow-hidden aspect-[16/10] bg-surface">
-                <img
-                  src={heroImg}
-                  alt="Fasad kos di sekitar Depok"
-                  loading="lazy"
-                  className="w-full h-full object-cover"
-                />
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Pilihan teratas */}
-      <section className="py-20 lg:py-28 bg-surface/60 border-b border-hairline">
-        <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-14">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-6 mb-12">
-            <div>
-              <p className="text-xs uppercase tracking-[0.12em] text-muted font-medium">
-                Urutan Teratas
-              </p>
-              <h2 className="text-3xl sm:text-4xl lg:text-[2.5rem] font-medium tracking-[-0.02em] text-ink mt-2">
-                Pilihan Kos Teratas
-              </h2>
-            </div>
-            <Link
-              href="/explore"
-              className="inline-flex items-center gap-3 px-6 py-3.5 border border-ink text-ink text-[13.5px] font-medium hover:bg-ink hover:text-white transition-colors self-start sm:self-auto"
-            >
-              <span>Lihat Semua Kos</span>
-              <ArrowRight className="w-4 h-4" aria-hidden="true" />
-            </Link>
-          </div>
-
-          <motion.div
-            {...motionProps}
-            animate={reduce ? undefined : "show"}
-            variants={gridVariants}
-            className="grid md:grid-cols-2 gap-8"
-          >
-            {teratas.map((k) => (
-              <motion.div key={k.id} variants={gridItem} className="min-w-0">
-                <KosCard
-                  kos={{
-                    id: k.id,
-                    name: k.name,
-                    slug: k.slug,
-                    price: k.price,
-                    roomSize: k.roomSize,
-                    address: k.address,
-                    genderType: k.genderType,
-                    campus: k.campus,
-                    image: k.image,
-                  }}
-                  dynamicScore={k.score}
-                  distanceMeters={k.distanceMeters}
-                />
-              </motion.div>
-            ))}
-            {teratas.length === 0 && (
-              <p className="col-span-full text-[13px] text-body py-12 text-center bg-white border border-hairline">
-                Belum ada kos terdata. Jalankan seeder untuk mengisi katalog.
-              </p>
-            )}
-          </motion.div>
-        </div>
-      </section>
-
-      {/* Tiga pilar */}
-      <section className="py-20 lg:py-28 bg-white border-b border-hairline">
-        <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-14">
-          <div className="mb-12">
-            <p className="text-xs uppercase tracking-[0.12em] text-muted font-medium">
-              Kenapa PilKos
-            </p>
-            <h2 className="text-3xl sm:text-4xl lg:text-[2.5rem] font-medium tracking-[-0.02em] text-ink mt-2">
-              Yang Kami Kerjakan
-            </h2>
-          </div>
-
-          <div className="grid md:grid-cols-3 gap-7">
-            {PILLARS.map((p, i) => (
-              <Reveal key={p.title} delay={i * 0.08} y={20}>
-                <div className="p-8 border border-hairline bg-white space-y-5 h-full">
-                  <div className="w-11 h-11 bg-surface flex items-center justify-center text-ink">
-                    <p.icon className="w-5 h-5" aria-hidden="true" />
-                  </div>
-                  <h3 className="font-semibold text-xl text-ink">{p.title}</h3>
-                  <p className="text-sm text-body leading-relaxed">{p.detail}</p>
-                </div>
-              </Reveal>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Katalog dengan filter live */}
-      <section id="katalog" className="py-20 lg:py-28 bg-surface/60 border-b border-hairline scroll-mt-[68px]">
-        <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-14">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-6 mb-8">
-            <div>
-              <p className="text-xs uppercase tracking-[0.12em] text-muted font-medium">Katalog</p>
-              <h2 className="text-3xl sm:text-4xl lg:text-[2.5rem] font-medium tracking-[-0.02em] text-ink mt-2">
-                Kos di Sekitar Kampus
-              </h2>
-              {query.trim() && (
-                <p className="text-sm text-body mt-2">
-                  Menampilkan {katalog.length} kos untuk &quot;{query.trim()}&quot;
-                </p>
-              )}
-            </div>
-            {query.trim() && (
-              <button
-                type="button"
-                onClick={() => setQuery("")}
-                className="px-4 py-3 border border-hairline bg-white text-xs font-medium text-ink hover:bg-surface transition-colors cursor-pointer self-start sm:self-auto"
-              >
-                Hapus Pencarian
-              </button>
-            )}
-          </div>
-
-          <div className="flex gap-2 flex-wrap mb-8" role="group" aria-label="Filter area">
-            <ChipAktif label="Semua" aktif={chipAktif === ""} onClick={() => setChipAktif("")} reduce={reduce} />
-            {CHIP_LOKASI.map((lok) => (
-              <ChipAktif
-                key={lok}
-                label={lok}
-                aktif={chipAktif === lok}
-                onClick={() => setChipAktif(lok)}
-                reduce={reduce}
-              />
-            ))}
-          </div>
-
-          <motion.div
-            {...motionProps}
-            animate={reduce ? undefined : "show"}
-            variants={gridVariants}
-            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-7"
-          >
-            {katalog.map((k) => (
-              <motion.div key={k.id} variants={gridItem} layout className="min-w-0">
-                <KosCard
-                  kos={{
-                    id: k.id,
-                    name: k.name,
-                    slug: k.slug,
-                    price: k.price,
-                    roomSize: k.roomSize,
-                    address: k.address,
-                    genderType: k.genderType,
-                    campus: k.campus,
-                    image: k.image,
-                  }}
-                  dynamicScore={k.score}
-                  distanceMeters={k.distanceMeters}
-                />
-              </motion.div>
-            ))}
-            {katalog.length === 0 && (
-              <p className="col-span-full text-center text-[13px] text-body py-12 bg-white border border-hairline">
-                Tidak ada kos yang cocok dengan pencarian atau area ini. Coba kata kunci atau area lain.
-              </p>
-            )}
-          </motion.div>
-        </div>
-      </section>
-
-      {/* Split: peta sekitar kampus + FAQ */}
-      <section className="py-20 lg:py-28 bg-white border-b border-hairline">
-        <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-14">
-          <div className="grid lg:grid-cols-12 gap-12 items-start">
-            <div className="lg:col-span-5 lg:sticky lg:top-28 space-y-5">
-              <p className="text-xs uppercase tracking-[0.12em] text-muted font-medium">
-                Sekitar Kampus
-              </p>
-              <h2 className="text-3xl sm:text-4xl font-medium tracking-[-0.02em] text-ink">
-                Kos terdekat dalam sekali pandang
-              </h2>
-              <p className="text-[15px] text-body leading-[1.7]">
-                Empat kos dengan jarak terdekat dari titik acuan UBSI Margonda. Jarak ini jadi salah satu
-                hal yang kami pertimbangkan saat menyusun rekomendasi.
-              </p>
-              <KosMiniMap center={UBSI} points={mapPoints} />
-            </div>
-
-            <div className="lg:col-span-7">
-              <p className="text-xs uppercase tracking-[0.12em] text-muted font-medium">
-                FAQ Mahasiswa
-              </p>
-              <h2 className="text-3xl sm:text-4xl font-medium tracking-[-0.02em] text-ink mt-2">
-                Pertanyaan yang sering ditanya
-              </h2>
-
-              <div className="mt-8 divide-y divide-hairline border-y border-hairline bg-white px-6">
-                {FAQ_ITEMS.map((item, i) => {
-                  const open = openFaq === i;
-                  return (
-                    <div key={item.q} className="py-5">
-                      <button
-                        onClick={() => setOpenFaq(open ? null : i)}
-                        aria-expanded={open}
-                        className="w-full flex items-center justify-between gap-4 text-left cursor-pointer group"
-                      >
-                        <span className="font-semibold text-base sm:text-lg text-ink group-hover:text-skytext transition-colors">
-                          {item.q}
-                        </span>
-                        <motion.span
-                          animate={{ rotate: open ? 45 : 0 }}
-                          transition={{ duration: 0.2 }}
-                          className="text-xl text-ink shrink-0"
-                          aria-hidden="true"
-                        >
-                          +
-                        </motion.span>
-                      </button>
-                      <AnimatePresence initial={false}>
-                        {open && (
-                          <motion.div
-                            key="isi"
-                            initial={{ height: 0, opacity: 0 }}
-                            animate={{ height: "auto", opacity: 1 }}
-                            exit={{ height: 0, opacity: 0 }}
-                            transition={{ duration: 0.28, ease: "easeOut" }}
-                            className="overflow-hidden"
-                          >
-                            <p className="pt-3 text-sm text-body leading-relaxed">{item.a}</p>
-                          </motion.div>
-                        )}
-                      </AnimatePresence>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Banner gelap + metrik real */}
-      <section className="py-20 lg:py-28 bg-surface/60">
-        <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-14 space-y-12">
-          <div className="grid grid-cols-2 lg:grid-cols-3 gap-5">
-            <div className="p-6 border border-hairline bg-white">
-              <div className="font-semibold text-2xl text-ink">{totalKos}</div>
-              <div className="text-xs sm:text-sm text-body mt-1">Kos Terdata</div>
-            </div>
-            <div className="p-6 border border-hairline bg-white">
-              <div className="font-semibold text-2xl text-ink">{criteriaCount || 5}</div>
-              <div className="text-xs sm:text-sm text-body mt-1">Kriteria Penilaian</div>
-            </div>
-            <div className="p-6 border border-hairline bg-white">
-              <div className="font-semibold text-2xl text-ink">{initialKos.length}</div>
-              <div className="text-xs sm:text-sm text-body mt-1">Kos Dinilai dan Diurutkan</div>
-            </div>
-          </div>
-
-          <div className="bg-dark text-white p-8 sm:p-12 grid lg:grid-cols-12 gap-8 items-center">
-            <div className="lg:col-span-6 space-y-6">
-              <h3 className="text-2xl sm:text-3xl lg:text-4xl font-medium leading-tight">
-                Siap pindah ke kos yang pas? Mulai dari sini.
-              </h3>
-              <div>
                 <Link
                   href="/explore"
-                  className="inline-flex items-center gap-3 px-6 py-3.5 bg-skycta hover:bg-skyctahover text-ink text-[13.5px] font-medium transition-colors"
+                  className="min-h-[44px] px-4 bg-parchment hover:bg-surface text-ink border-[1.5px] border-ink font-semibold text-[13px] inline-flex items-center justify-center transition-colors"
                 >
-                  <span>Mulai Cari Kos</span>
-                  <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                  Jelajahi Semua ({totalKos})
                 </Link>
               </div>
             </div>
-            <div className="lg:col-span-6">
-              <div className="overflow-hidden aspect-[16/10] bg-dark">
+
+            {/* Kutipan tulisan tangan bergaya catatan koran */}
+            <p className="font-hand text-[22px] sm:text-[25px] text-crimson leading-snug">
+              &ldquo;Atur bobot harga, fasilitas, dan jarak sesuai kebutuhanmu. Biar rumus SAW yang
+              menghitung skor terbaiknya.&rdquo;
+            </p>
+          </div>
+
+          {/* Kanan: Bingkai Poster Sinematik Merah PiLKos (exact poster.jpeg) */}
+          <div className="lg:col-span-5">
+            <div className="poster-crimson poster-frame p-2.5 sm:p-3">
+              <div className="relative aspect-[4/5] w-full overflow-hidden border-[1.5px] border-cream/35 bg-dark">
                 <img
-                  src={bannerImg}
-                  alt="Kos di sekitar Depok"
-                  loading="lazy"
+                  src="/images/poster-hero.jpeg"
+                  alt="Poster PiLKos — Website Pemilihan Kos Terbaik untuk Mahasiswa UBSI Margonda Kampus A"
+                  fetchPriority="high"
                   className="w-full h-full object-cover"
                 />
+              </div>
+              <div className="mt-2.5 pt-2 border-t border-cream/25 flex items-center justify-between gap-2 px-1 text-[11px] font-mono text-cream">
+                <span className="uppercase tracking-[0.1em]">PiLKos · UBSI Margonda</span>
+                <span className="text-skycta font-semibold">SPK SAW Real-Time</span>
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* penanda jumlah katalog untuk pembaca layar */}
-      <p className="sr-only">{totalKos} kos terdaftar</p>
-    </div>
-  );
-}
+      {/* ─── BAGIAN 2: METODE SAW (EXACT 4-COLUMN BROADSHEET STRIP DARI POSTER2.JPEG) ─── */}
+      <section className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-14 py-8">
+        <div className="border-t-[3px] border-b-[3px] border-ink py-8 sm:py-10">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-7">
+            <div>
+              <h2 className="font-display font-black text-[26px] sm:text-[34px] leading-tight tracking-[-0.02em] text-ink uppercase">
+                METODE SAW (Simple Additive Weighting)
+              </h2>
+              <p className="text-[13.5px] text-body mt-1">
+                Empat tahapan perhitungan objektif yang bisa kamu uji langsung dengan bobotmu sendiri.
+              </p>
+            </div>
+            <Link
+              href="/rekomendasi"
+              className="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 bg-crimson hover:bg-crimson-hover text-cream border-[1.5px] border-ink text-[13px] font-semibold transition-colors shrink-0 self-start md:self-auto"
+            >
+              <Calculator className="w-4 h-4" aria-hidden="true" />
+              <span>Coba Hitung Bobot Sendiri</span>
+            </Link>
+          </div>
 
-function ChipAktif({
-  label,
-  aktif,
-  onClick,
-  reduce,
-}: {
-  label: string;
-  aktif: boolean;
-  onClick: () => void;
-  reduce: boolean | null;
-}) {
-  return (
-    <button
-      onClick={onClick}
-      aria-pressed={aktif}
-      className={`relative text-[12px] font-medium px-4 py-2 border transition-colors cursor-pointer ${
-        aktif ? "border-ink text-white" : "border-hairline bg-white text-body hover:border-ink hover:text-ink"
-      }`}
-    >
-      {aktif && !reduce && (
-        <motion.span
-          layoutId="chip-aktif-landing"
-          className="absolute inset-0 bg-ink"
-          transition={{ duration: 0.25, ease: "easeOut" }}
-        />
-      )}
-      {aktif && reduce && <span className="absolute inset-0 bg-ink" />}
-      <span className="relative z-10">{label}</span>
-    </button>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-0 lg:divide-x lg:divide-ink/35 text-left">
+            {SAW_STEPS.map((step) => (
+              <div key={step.num} className="lg:px-6 first:lg:pl-0 last:lg:pr-0 space-y-2.5">
+                <span className="inline-block font-mono text-[11px] font-bold px-2 py-0.5 bg-ink text-cream">
+                  TAHAP {step.num}
+                </span>
+                <h3 className="font-display font-extrabold text-[18px] leading-snug text-ink uppercase">
+                  {step.title}
+                </h3>
+                <p className="text-[13.5px] text-body leading-relaxed">{step.detail}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ─── BAGIAN 3: PILIHAN KOS TERATAS (DATA NYATA RANKING SAW) ─── */}
+      <section className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-14 py-10">
+        <Reveal>
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-7 pb-4 border-b-2 border-ink">
+            <div className="text-left">
+              <p className="font-mono text-[11px] uppercase tracking-[0.14em] font-bold text-crimson">
+                Peringkat Teratas · Skor SAW Tertinggi
+              </p>
+              <h2 className="font-display font-black text-[26px] sm:text-[32px] leading-tight text-ink mt-1">
+                Pilihan Kos Terbaik Sekitar UBSI
+              </h2>
+            </div>
+            <Link
+              href="/rekomendasi"
+              className="inline-flex items-center gap-1.5 text-[13px] font-bold text-crimson hover:text-ink underline underline-offset-4 transition-colors"
+            >
+              <span>Lihat Matriks &amp; Ubah Bobot</span>
+              <ArrowRight className="w-4 h-4" aria-hidden="true" />
+            </Link>
+          </div>
+        </Reveal>
+
+        {topFourKos.length > 0 ? (
+          <motion.div
+            variants={gridVariants}
+            initial={reduce ? false : "hidden"}
+            whileInView="show"
+            viewport={{ once: true, amount: 0.1 }}
+            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6"
+          >
+            {topFourKos.map((kos, idx) => (
+              <motion.div key={kos.id} variants={gridItem} className="flex flex-col">
+                <div className="flex items-center justify-between bg-ink text-cream px-3 py-1.5 text-[11px] font-mono">
+                  <span className="font-bold text-skycta">PERINGKAT #{idx + 1}</span>
+                  <span>V = {kos.score.toFixed(4)}</span>
+                </div>
+                <div className="flex-1">
+                  <KosCard
+                    kos={{
+                      id: kos.id,
+                      name: kos.name,
+                      slug: kos.slug,
+                      price: kos.price,
+                      roomSize: kos.roomSize,
+                      address: kos.address,
+                      genderType: kos.genderType,
+                      campus: kos.campus,
+                      finalScore: kos.score,
+                      image: kos.image,
+                    }}
+                    distanceMeters={kos.distanceMeters}
+                    distanceReferenceLabel="UBSI"
+                    dynamicScore={kos.score}
+                  />
+                </div>
+              </motion.div>
+            ))}
+          </motion.div>
+        ) : (
+          <div className="bg-paper border-[1.5px] border-ink p-10 text-center text-sm text-body">
+            Belum ada data kos aktif di katalog.
+          </div>
+        )}
+      </section>
+
+      {/* ─── BAGIAN 4: KATALOG KOS PER AREA DEPOK ─── */}
+      <section className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-14 py-10">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6 pb-4 border-b-2 border-ink">
+          <div className="text-left">
+            <p className="font-mono text-[11px] uppercase tracking-[0.14em] font-bold text-crimson">
+              Katalog Hunian Riil · Depok
+            </p>
+            <h2 className="font-display font-black text-[26px] sm:text-[32px] leading-tight text-ink mt-1">
+              Kos di Sekitar Kampus
+            </h2>
+          </div>
+
+          <div className="flex flex-wrap gap-2" role="tablist" aria-label="Filter area Depok">
+            {AREA_FILTERS.map((area) => {
+              const active = selectedArea === area;
+              return (
+                <button
+                  key={area}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setSelectedArea(area)}
+                  className={`min-h-[40px] px-3.5 text-xs font-mono font-bold uppercase tracking-[0.06em] border-[1.5px] border-ink transition-colors cursor-pointer ${
+                    active
+                      ? "bg-crimson text-cream"
+                      : "bg-paper text-ink hover:bg-surface"
+                  }`}
+                >
+                  {area}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {filteredAreaKos.length > 0 ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            {filteredAreaKos.map((kos) => (
+              <KosCard
+                key={kos.id}
+                kos={{
+                  id: kos.id,
+                  name: kos.name,
+                  slug: kos.slug,
+                  price: kos.price,
+                  roomSize: kos.roomSize,
+                  address: kos.address,
+                  genderType: kos.genderType,
+                  campus: kos.campus,
+                  finalScore: kos.score,
+                  image: kos.image,
+                }}
+                distanceMeters={kos.distanceMeters}
+                distanceReferenceLabel="UBSI"
+                dynamicScore={kos.score}
+              />
+            ))}
+          </div>
+        ) : (
+          <div className="bg-paper border-[1.5px] border-ink p-10 text-center text-sm text-body">
+            Belum ada kos tercatat di area {selectedArea}. Pilih area lain atau lihat semua kos.
+          </div>
+        )}
+      </section>
+
+      {/* ─── BAGIAN 5: PETA LOKASI + FAQ ─── */}
+      <section className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-14 py-10">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          {/* Kiri: Peta Acuan UBSI Margonda */}
+          <div className="lg:col-span-5 bg-paper poster-frame-sm p-5 text-left space-y-3">
+            <div className="flex items-center justify-between gap-2 pb-2 border-b border-ink/25">
+              <h2 className="font-display font-extrabold text-[20px] text-ink flex items-center gap-2">
+                <Compass className="w-5 h-5 text-crimson" aria-hidden="true" />
+                <span>Peta Titik Acuan UBSI</span>
+              </h2>
+              <span className="font-mono text-[10px] uppercase tracking-[0.1em] text-muted">
+                Margonda, Depok
+              </span>
+            </div>
+            <KosMiniMap center={UBSI_POINT} points={mapPoints} />
+            <p className="text-xs text-body leading-relaxed">
+              Koordinat setiap kos dibandingkan langsung ke kampus UBSI Margonda atau titik kustom
+              pilihanmu di halaman Rekomendasi SAW.
+            </p>
+          </div>
+
+          {/* Kanan: Pertanyaan yang Sering Ditanya */}
+          <div className="lg:col-span-7 text-left">
+            <p className="font-mono text-[11px] uppercase tracking-[0.14em] font-bold text-crimson">
+              Informasi Penting
+            </p>
+            <h2 className="font-display font-black text-[26px] sm:text-[30px] text-ink mt-1 mb-4">
+              Pertanyaan yang Sering Ditanya
+            </h2>
+
+            <div className="border-t-2 border-ink divide-y divide-ink/30">
+              {FAQ_ITEMS.map((item, index) => {
+                const isOpen = openFaq === index;
+                return (
+                  <div key={item.q} className="bg-paper/60">
+                    <button
+                      type="button"
+                      onClick={() => setOpenFaq(isOpen ? null : index)}
+                      aria-expanded={isOpen}
+                      className="w-full flex items-center justify-between gap-4 py-4 px-3 text-left font-display font-bold text-[16px] text-ink hover:text-crimson transition-colors cursor-pointer"
+                    >
+                      <span>{item.q}</span>
+                      <ChevronDown
+                        className={`w-4 h-4 shrink-0 transition-transform duration-200 ${
+                          isOpen ? "rotate-180 text-crimson" : "text-ink"
+                        }`}
+                        aria-hidden="true"
+                      />
+                    </button>
+                    <AnimatePresence initial={false}>
+                      {isOpen && (
+                        <motion.div
+                          initial={reduce ? false : { height: 0, opacity: 0 }}
+                          animate={{ height: "auto", opacity: 1 }}
+                          exit={reduce ? undefined : { height: 0, opacity: 0 }}
+                          transition={{ duration: 0.2 }}
+                          className="overflow-hidden"
+                        >
+                          <p className="px-3 pb-4 text-[13.5px] text-body leading-relaxed">
+                            {item.a}
+                          </p>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ─── BAGIAN 6: BANNER BAWAH KORAN "PILIHLAH DENGAN DATA, BUKAN TEBAKAN" (EXACT POSTER2.JPEG) ─── */}
+      <section className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-14 pt-6 pb-16">
+        <div className="border-t-[3px] border-b-[3px] border-ink bg-paper grid grid-cols-1 lg:grid-cols-12">
+          {/* Kiri: Headline & Stats */}
+          <div className="lg:col-span-8 p-6 sm:p-10 text-left space-y-5">
+            <h2 className="font-display font-black text-[30px] sm:text-[42px] leading-[1.08] tracking-[-0.02em] text-ink">
+              Pilihlah dengan Data, Bukan Tebakan
+            </h2>
+            <p className="text-[15px] text-body leading-relaxed max-w-2xl">
+              Metode SAW menghitung skor kecocokan setiap kos secara real-time. Dapatkan hasil yang
+              transparan, atur bobot prioritasmu sendiri, dan lanjutkan pemesanan langsung ke
+              Mamikos.
+            </p>
+
+            <div className="grid grid-cols-3 gap-4 pt-2 max-w-lg">
+              <div className="border-t-2 border-ink pt-2">
+                <div className="font-display font-black text-[28px] text-crimson leading-none">
+                  {totalKos}
+                </div>
+                <div className="font-mono text-[11px] uppercase tracking-[0.06em] text-muted mt-1">
+                  Kos Terdata
+                </div>
+              </div>
+              <div className="border-t-2 border-ink pt-2">
+                <div className="font-display font-black text-[28px] text-ink leading-none">
+                  {criteriaCount}
+                </div>
+                <div className="font-mono text-[11px] uppercase tracking-[0.06em] text-muted mt-1">
+                  Kriteria SAW
+                </div>
+              </div>
+              <div className="border-t-2 border-ink pt-2">
+                <div className="font-display font-black text-[28px] text-ink leading-none">
+                  100%
+                </div>
+                <div className="font-mono text-[11px] uppercase tracking-[0.06em] text-muted mt-1">
+                  Transparan
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Kanan: Kotak Sudut Siku bergaya "SCAN DI SINI" dari poster2.jpeg -> Aksi Langsung */}
+          <div className="lg:col-span-4 border-t-[2.5px] lg:border-t-0 lg:border-l-[2.5px] border-ink p-6 sm:p-8 flex flex-col items-center justify-center text-center bg-parchment/70">
+            <p className="font-display font-black text-[15px] uppercase tracking-[0.12em] text-ink mb-4">
+              MULAI DI SINI
+            </p>
+
+            {/* Bingkai sudut siku (bracket corners) khas poster2.jpeg */}
+            <div className="relative p-5 w-full max-w-[260px]">
+              <span className="absolute top-0 left-0 w-5 h-5 border-t-[3px] border-l-[3px] border-ink" aria-hidden="true" />
+              <span className="absolute top-0 right-0 w-5 h-5 border-t-[3px] border-r-[3px] border-ink" aria-hidden="true" />
+              <span className="absolute bottom-0 left-0 w-5 h-5 border-b-[3px] border-l-[3px] border-ink" aria-hidden="true" />
+              <span className="absolute bottom-0 right-0 w-5 h-5 border-b-[3px] border-r-[3px] border-ink" aria-hidden="true" />
+
+              <div className="space-y-2.5">
+                <Link
+                  href="/rekomendasi"
+                  className="w-full min-h-[44px] px-4 bg-crimson hover:bg-crimson-hover text-cream border-[1.5px] border-ink font-display font-bold text-[13.5px] inline-flex items-center justify-center gap-2 transition-colors"
+                >
+                  <span>Hitung Bobot SAW</span>
+                  <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                </Link>
+                <Link
+                  href="/explore"
+                  className="w-full min-h-[44px] px-4 bg-paper hover:bg-surface text-ink border-[1.5px] border-ink font-semibold text-[13px] inline-flex items-center justify-center transition-colors"
+                >
+                  Cari Kos Sekarang
+                </Link>
+              </div>
+            </div>
+
+            <p className="mt-4 font-mono text-[10px] uppercase tracking-[0.1em] text-muted">
+              UBSI Margonda · Depok
+            </p>
+          </div>
+        </div>
+      </section>
+    </div>
   );
 }

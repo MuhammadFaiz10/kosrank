@@ -216,7 +216,7 @@ export function ExploreClient({
   };
 
   const inputClass =
-    "w-full text-[13px] h-9 px-3 border border-hairline bg-white focus:border-ink text-ink transition-colors";
+    "w-full text-[13px] h-9 px-3 border border-ink/50 bg-parchment focus:border-crimson text-ink transition-colors";
 
   const tampil: { kos: ExploreItem; score?: number }[] = preferensi
     ? (hasilPreferensi ?? []).map((x) => ({ kos: x.kos, score: x.hasil.score }))
@@ -229,10 +229,10 @@ export function ExploreClient({
     <div className="flex flex-col lg:flex-row gap-8 items-start">
       {/* Sidebar filter akordeon */}
       <aside className="w-full lg:w-[280px] flex-shrink-0 lg:sticky lg:top-28">
-        <div className="bg-white border border-hairline rounded-xl p-5 text-left">
-          <div className="flex items-center gap-2 pb-3 border-b border-hairline">
-            <SlidersHorizontal className="w-4 h-4 text-skycta" aria-hidden="true" />
-            <span className="font-display font-bold text-[13px] uppercase tracking-[0.08em] text-ink">
+        <div className="bg-paper poster-frame-sm p-5 text-left">
+          <div className="flex items-center gap-2 pb-3 border-b-2 border-ink">
+            <SlidersHorizontal className="w-4 h-4 text-crimson" aria-hidden="true" />
+            <span className="font-display font-bold text-[14px] uppercase tracking-[0.08em] text-ink">
               Filter
             </span>
           </div>
@@ -344,7 +344,7 @@ export function ExploreClient({
                   </p>
                   <button
                     onClick={() => setPreferensi(true)}
-                    className="mt-3 w-full h-9 bg-skycta hover:bg-skyctahover text-ink text-[12.5px] font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                    className="mt-3 w-full h-9 bg-crimson hover:bg-crimson-hover border-[1.5px] border-ink text-cream text-[12.5px] font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                   >
                     <SlidersHorizontal className="w-3.5 h-3.5" aria-hidden="true" />
                     Atur Prioritas Kamu
@@ -389,7 +389,7 @@ export function ExploreClient({
             <button
               onClick={resetFilter}
               disabled={isPending}
-              className="bg-white border border-hairline bg-white text-ink hover:bg-surface text-[13px] font-semibold h-9 w-full cursor-pointer flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50"
+              className="bg-paper border-[1.5px] border-ink text-ink hover:bg-surface text-[13px] font-semibold h-9 w-full cursor-pointer flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50"
             >
               <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
               Reset Filter
@@ -397,25 +397,27 @@ export function ExploreClient({
             <button
               onClick={applyFilter}
               disabled={isPending}
-              className="bg-skycta hover:bg-skyctahover text-ink text-[13px] font-semibold h-9 w-full cursor-pointer flex items-center justify-center transition-colors disabled:opacity-50"
+              className="bg-crimson hover:bg-crimson-hover border-[1.5px] border-ink text-cream text-[13px] font-bold h-9 w-full cursor-pointer flex items-center justify-center transition-colors disabled:opacity-50"
             >
               {isPending ? "Memuat..." : "Terapkan Filter"}
             </button>
           </div>
         </div>
 
-        {/* Highlight di bawah filter */}
-        <div className="mt-4 bg-dark text-white rounded-xl p-5">
-          <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-skycta">Untukmu</p>
-          <h3 className="font-display font-bold text-[15px] mt-2 leading-snug">
+        {/* Highlight di bawah filter bergaya poster merah */}
+        <div className="mt-4 poster-crimson poster-frame-sm text-cream p-5">
+          <p className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-skycta">
+            Kalkulator Bobot SAW
+          </p>
+          <h3 className="font-display font-extrabold text-[16px] mt-1.5 leading-snug text-cream">
             Rekomendasi Untukmu
           </h3>
-          <p className="text-[12px] text-white/65 leading-relaxed mt-1.5">
-            12 kos paling cocok versi aplikasi, langsung dari data terbaru.
+          <p className="text-[12px] text-cream/85 leading-relaxed mt-1.5">
+            Atur bobot kriteria harga, fasilitas, dan jarak untuk menghitung peringkat SAW sendiri.
           </p>
           <Link
             href="/rekomendasi"
-            className="mt-3 inline-flex items-center gap-1.5 text-[12px] font-semibold text-skycta hover:text-white transition-colors"
+            className="mt-3 inline-flex items-center gap-1.5 text-[12px] font-bold text-skycta hover:text-cream underline underline-offset-4 transition-colors"
           >
             Lihat rekomendasi →
           </Link>

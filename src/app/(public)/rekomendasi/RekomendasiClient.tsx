@@ -476,12 +476,12 @@ export function RekomendasiClient({ initialData }: { initialData: Recommendation
   return (
     <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-14 py-8 sm:py-10 lg:py-14 text-left text-ink">
       {/* Header */}
-      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-6 border-b border-hairline">
+      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-6 border-b-[3px] border-ink">
         <div>
-          <p className="text-xs uppercase tracking-[0.12em] text-muted font-medium">
-            Rekomendasi Dinamis SAW
+          <p className="font-mono text-xs uppercase tracking-[0.14em] text-crimson font-bold">
+            Rekomendasi Dinamis SAW · PiLKos
           </p>
-          <h1 className="font-display font-medium text-[28px] sm:text-[34px] md:text-[38px] leading-[1.15] tracking-[-0.02em] text-ink mt-2">
+          <h1 className="font-display font-black text-[30px] sm:text-[38px] md:text-[42px] leading-[1.1] tracking-[-0.02em] text-ink mt-2">
             Rekomendasi Untukmu
           </h1>
           <p className="text-[13.5px] text-body mt-2 max-w-3xl leading-relaxed">
@@ -494,16 +494,16 @@ export function RekomendasiClient({ initialData }: { initialData: Recommendation
         <div className="flex flex-wrap items-center gap-2 flex-shrink-0">
           <a
             href="#atur-bobot-saw"
-            className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 bg-skycta hover:bg-skyctahover text-[13px] font-semibold text-ink transition-colors focus-visible:outline-2 focus-visible:outline-ink"
+            className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 bg-crimson hover:bg-crimson-hover border-[1.5px] border-ink text-[13px] font-bold text-cream transition-colors focus-visible:outline-2 focus-visible:outline-ink"
           >
-            <SlidersHorizontal className="w-4 h-4 text-ink" aria-hidden="true" />
+            <SlidersHorizontal className="w-4 h-4 text-skycta" aria-hidden="true" />
             Atur Bobot SAW
           </a>
           <a
             href="#transparansi-saw"
-            className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 border border-hairline bg-white hover:border-ink text-[13px] font-medium text-ink transition-colors focus-visible:outline-2 focus-visible:outline-skycta"
+            className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 border-[1.5px] border-ink bg-paper hover:bg-surface text-[13px] font-semibold text-ink transition-colors focus-visible:outline-2 focus-visible:outline-crimson"
           >
-            <Calculator className="w-4 h-4 text-skytext" aria-hidden="true" />
+            <Calculator className="w-4 h-4 text-crimson" aria-hidden="true" />
             Lihat Perhitungan SAW
           </a>
         </div>
@@ -512,7 +512,7 @@ export function RekomendasiClient({ initialData }: { initialData: Recommendation
       {/* Pemilih Lokasi Referensi */}
       <section
         aria-labelledby="location-picker-heading"
-        className="mt-6 bg-surface border border-hairline p-4 sm:p-6 space-y-5"
+        className="mt-6 bg-paper border-[1.5px] border-ink p-4 sm:p-6 space-y-5"
       >
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
@@ -626,7 +626,7 @@ export function RekomendasiClient({ initialData }: { initialData: Recommendation
             <button
               type="submit"
               disabled={isLoading}
-              className="flex-1 min-h-[44px] px-4 bg-skycta hover:bg-skyctahover text-ink text-[13px] font-semibold transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-ink"
+              className="flex-1 min-h-[44px] px-4 bg-crimson hover:bg-crimson-hover border-[1.5px] border-ink text-cream text-[13px] font-bold transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-ink"
             >
               {isLoading ? "Menghitung..." : "Terapkan Titik"}
             </button>
@@ -670,7 +670,7 @@ export function RekomendasiClient({ initialData }: { initialData: Recommendation
         <section
           id="atur-bobot-saw"
           aria-labelledby="weight-picker-heading"
-          className="mt-6 bg-white border border-hairline p-4 sm:p-6 space-y-5"
+          className="mt-6 bg-paper poster-frame-sm p-4 sm:p-6 space-y-5"
         >
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-hairline">
             <div>
@@ -961,7 +961,7 @@ export function RekomendasiClient({ initialData }: { initialData: Recommendation
                   <button
                     type="submit"
                     disabled={!manualValidation.valid}
-                    className="inline-flex items-center justify-center gap-2 min-h-[42px] px-5 bg-skycta hover:bg-skyctahover text-ink text-xs font-semibold transition-colors cursor-pointer disabled:bg-surface disabled:text-muted disabled:border disabled:border-hairline disabled:cursor-not-allowed"
+                    className="inline-flex items-center justify-center gap-2 min-h-[42px] px-5 bg-crimson hover:bg-crimson-hover border-[1.5px] border-ink text-cream text-xs font-bold transition-colors cursor-pointer disabled:bg-surface disabled:text-muted disabled:border-hairline disabled:cursor-not-allowed"
                   >
                     <Calculator className="w-4 h-4" aria-hidden="true" />
                     Hitung Rekomendasi
@@ -1386,13 +1386,13 @@ export function RekomendasiClient({ initialData }: { initialData: Recommendation
       </section>
 
       {/* Banner Eksplorasi Lanjutan */}
-      <div className="mt-10 bg-white border border-hairline p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="mt-10 bg-paper border-2 border-ink p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <p className="text-[13px] text-body leading-relaxed max-w-xl">
           Ingin menyaring kos berdasarkan batas harga maksimal, area spesifik, atau tipe putra/putri?
         </p>
         <Link
           href="/explore"
-          className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-5 bg-skycta hover:bg-skyctahover text-ink text-[13px] font-semibold transition-colors flex-shrink-0 focus-visible:outline-2 focus-visible:outline-ink"
+          className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-5 bg-crimson hover:bg-crimson-hover border-[1.5px] border-ink text-cream text-[13px] font-bold transition-colors flex-shrink-0 focus-visible:outline-2 focus-visible:outline-ink"
         >
           Buka Cari Kos
           <ArrowUpRight className="w-4 h-4" aria-hidden="true" />

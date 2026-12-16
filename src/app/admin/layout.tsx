@@ -6,7 +6,7 @@ export default function AdminLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col lg:flex-row h-screen overflow-hidden bg-surface/50">
+    <div className="flex flex-col lg:flex-row h-screen overflow-hidden bg-parchment">
       <AdminSidebar />
       <main className="flex-1 min-w-0 h-full overflow-y-auto">{children}</main>
     </div>

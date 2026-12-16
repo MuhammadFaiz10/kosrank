@@ -44,18 +44,18 @@ export function AdminSidebar() {
 
   const navContent = (
     <>
-      <div className="px-5 py-4 border-b border-hairline flex flex-col gap-2.5">
+      <div className="px-5 py-4 border-b-2 border-ink flex flex-col gap-2.5 bg-paper">
         <div className="flex items-center justify-between">
           <Link
             href="/"
             onClick={() => setMobileOpen(false)}
-            className="flex items-center gap-2 font-display font-bold text-lg tracking-tight text-ink"
+            className="flex items-center gap-2 font-display font-black text-xl tracking-tight text-ink"
           >
-            <div className="w-7 h-7 bg-ink flex items-center justify-center">
-              <MapPin className="w-3.5 h-3.5 text-white" aria-hidden="true" />
+            <div className="w-7 h-7 bg-crimson border border-ink flex items-center justify-center">
+              <MapPin className="w-3.5 h-3.5 text-cream" aria-hidden="true" />
             </div>
             <span>
-              Kos<span className="text-sky-700">Rank</span>
+              PiL<span className="text-crimson">Kos</span>
             </span>
           </Link>
           <button
@@ -87,7 +87,7 @@ export function AdminSidebar() {
               aria-current={isActive ? "page" : undefined}
               className={`flex items-center gap-3 px-3 min-h-11 text-sm font-medium transition-colors ${
                 isActive
-                  ? "bg-ink text-white"
+                  ? "bg-crimson text-cream border border-ink font-semibold"
                   : "text-body hover:text-ink hover:bg-surface"
               }`}
             >
@@ -122,15 +122,15 @@ export function AdminSidebar() {
   return (
     <>
       {/* Header navigasi mobile */}
-      <div className="lg:hidden flex items-center justify-between px-4 h-14 bg-white border-b border-hairline shrink-0 print:hidden">
+      <div className="lg:hidden flex items-center justify-between px-4 h-14 bg-paper border-b-2 border-ink shrink-0 print:hidden">
         <Link
           href="/admin"
-          className="flex items-center gap-2 font-display font-bold text-base tracking-tight text-ink"
+          className="flex items-center gap-2 font-display font-black text-base tracking-tight text-ink"
         >
-          <div className="w-6 h-6 bg-ink flex items-center justify-center">
-            <MapPin className="w-3.5 h-3.5 text-white" aria-hidden="true" />
+          <div className="w-6 h-6 bg-crimson border border-ink flex items-center justify-center">
+            <MapPin className="w-3.5 h-3.5 text-cream" aria-hidden="true" />
           </div>
-          <span>KosRank Admin</span>
+          <span>PiLKos Admin</span>
         </Link>
 
         <button
@@ -138,7 +138,7 @@ export function AdminSidebar() {
           onClick={() => setMobileOpen(true)}
           aria-label="Buka menu admin"
           aria-expanded={mobileOpen}
-          className="inline-flex items-center gap-2 min-h-11 px-3 border border-hairline bg-white hover:bg-surface text-xs font-semibold text-ink cursor-pointer"
+          className="inline-flex items-center gap-2 min-h-11 px-3 border-[1.5px] border-ink bg-parchment hover:bg-surface text-xs font-bold text-ink cursor-pointer"
         >
           <Menu className="w-4 h-4" aria-hidden="true" />
           <span>Menu</span>
@@ -149,18 +149,18 @@ export function AdminSidebar() {
       {mobileOpen && (
         <div className="fixed inset-0 z-50 lg:hidden flex">
           <div
-            className="fixed inset-0 bg-ink/50"
+            className="fixed inset-0 bg-ink/60"
             onClick={() => setMobileOpen(false)}
             aria-hidden="true"
           />
-          <aside className="relative z-10 w-64 max-w-[85vw] h-full bg-white border-r border-hairline flex flex-col overflow-y-auto">
+          <aside className="relative z-10 w-64 max-w-[85vw] h-full bg-paper border-r-2 border-ink flex flex-col overflow-y-auto">
             {navContent}
           </aside>
         </div>
       )}
 
       {/* Sidebar desktop */}
-      <aside className="hidden lg:flex w-60 flex-shrink-0 h-screen bg-white border-r border-hairline flex-col overflow-y-auto print:hidden">
+      <aside className="hidden lg:flex w-60 flex-shrink-0 h-screen bg-paper border-r-2 border-ink flex-col overflow-y-auto print:hidden">
         {navContent}
       </aside>
     </>

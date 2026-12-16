@@ -9,7 +9,8 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-sans);
   --font-mono: var(--font-mono);
-  --font-display: var(--font-sans);
+  --font-display: var(--font-display);
+  --font-hand: var(--font-hand);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -47,82 +48,150 @@
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
 
-  /* PilKos Brick Tokens (clean editorial, hairline + sky accent) */
-  --color-ink: #111111; /* teks utama, heading, tombol gelap */
-  --color-body: #555555; /* teks sekunder */
-  --color-muted: #6B6B6B; /* placeholder & tanggal saja (WCAG AA >= 4.5:1 di putih/surface) */
-  --color-hairline: #E5E5E5; /* border 1px arsitektural */
-  --color-surface: #F5F5F5; /* input bg, section selang-seling */
-  --color-skycta: #42B4FF; /* aksen utama */
-  --color-skyctahover: #2AA3F5;
-  --color-skytext: #0369A1; /* teks aksen sky di latar putih/surface (WCAG AA >= 4.5:1) */
-  --color-dark: #111111; /* footer, banner gelap */
-  --color-star: #FFB400; /* rating real */
+  /* PiLKos Vintage Poster & Retro Broadsheet Tokens (poster.jpeg & poster2.jpeg) */
+  --color-ink: #1A1512;
+  --color-body: #3E332B;
+  --color-muted: #594B3F;
+  --color-hairline: #B8A37E;
+  --color-surface: #E2D2AE;
+  --color-parchment: #EDE1C6;
+  --color-paper: #F5ECD7;
+  --color-cream: #F5E9CE;
+  --color-crimson: #8E1713;
+  --color-crimson-hover: #70110D;
+  --color-crimson-deep: #550C09;
+  --color-skycta: #E8C26E;
+  --color-skyctahover: #D8AD50;
+  --color-skytext: #8E1713;
+  --color-dark: #14100E;
+  --color-star: #B56B00;
+
+  /* Compat tokens untuk halaman Admin agar menyatu dengan tema vintage */
+  --color-ink-900: #1A1512;
+  --color-ink-700: #3E332B;
+  --color-ink-500: #594B3F;
+  --color-line: #B8A37E;
+  --color-surface-muted: #E2D2AE;
+  --color-surface-tint: #E8D9B9;
+  --color-brand-100: #F3D9D3;
+  --color-brand-600: #8E1713;
+  --color-brand-700: #70110D;
+  --color-brand-900: #4A0B08;
+  --color-badge-blue: #3D4E63;
+  --color-eco: #1F5E3B;
 }
 
 :root {
-  /* shadcn tokens — remapped ke palet Brick PilKos */
-  --background: #FFFFFF;
-  --foreground: #111111;
-  --card: #FFFFFF;
-  --card-foreground: #111111;
-  --popover: #FFFFFF;
-  --popover-foreground: #111111;
-  --primary: #42B4FF;
-  --primary-foreground: #111111;
-  --secondary: #F5F5F5;
-  --secondary-foreground: #111111;
-  --muted: #F5F5F5;
-  --muted-foreground: #555555;
-  --accent: #F5F5F5;
-  --accent-foreground: #111111;
-  --destructive: #DC2626;
-  --border: #E5E5E5;
-  --input: #E5E5E5;
-  --ring: #42B4FF;
-  --chart-1: #42B4FF;
-  --chart-2: #111111;
-  --chart-3: #555555;
-  --chart-4: #2AA3F5;
-  --chart-5: #888888;
+  --background: #EDE1C6;
+  --foreground: #1A1512;
+  --card: #F5ECD7;
+  --card-foreground: #1A1512;
+  --popover: #F5ECD7;
+  --popover-foreground: #1A1512;
+  --primary: #8E1713;
+  --primary-foreground: #F5E9CE;
+  --secondary: #E2D2AE;
+  --secondary-foreground: #1A1512;
+  --muted: #E2D2AE;
+  --muted-foreground: #594B3F;
+  --accent: #E8C26E;
+  --accent-foreground: #1A1512;
+  --destructive: #991B1B;
+  --border: #B8A37E;
+  --input: #B8A37E;
+  --ring: #8E1713;
+  --chart-1: #8E1713;
+  --chart-2: #1A1512;
+  --chart-3: #B56B00;
+  --chart-4: #594B3F;
+  --chart-5: #3D4E63;
   --radius: 0px;
-  --sidebar: #FFFFFF;
-  --sidebar-foreground: #555555;
-  --sidebar-primary: #42B4FF;
-  --sidebar-primary-foreground: #111111;
-  --sidebar-accent: #F5F5F5;
-  --sidebar-accent-foreground: #111111;
-  --sidebar-border: #E5E5E5;
-  --sidebar-ring: #42B4FF;
+  --sidebar: #F5ECD7;
+  --sidebar-foreground: #3E332B;
+  --sidebar-primary: #8E1713;
+  --sidebar-primary-foreground: #F5E9CE;
+  --sidebar-accent: #E2D2AE;
+  --sidebar-accent-foreground: #1A1512;
+  --sidebar-border: #B8A37E;
+  --sidebar-ring: #8E1713;
 }
 
 .dark {
-  --background: #111111;
-  --foreground: #FFFFFF;
-  --card: #1A1A1A;
-  --card-foreground: #FFFFFF;
-  --popover: #1A1A1A;
-  --popover-foreground: #FFFFFF;
-  --primary: #42B4FF;
-  --primary-foreground: #111111;
-  --secondary: #1A1A1A;
-  --secondary-foreground: #FFFFFF;
-  --muted: #1A1A1A;
-  --muted-foreground: #AAAAAA;
-  --accent: #1A1A1A;
-  --accent-foreground: #FFFFFF;
+  --background: #14100E;
+  --foreground: #F5E9CE;
+  --card: #1F1815;
+  --card-foreground: #F5E9CE;
+  --popover: #1F1815;
+  --popover-foreground: #F5E9CE;
+  --primary: #A81E19;
+  --primary-foreground: #F5E9CE;
+  --secondary: #2A211C;
+  --secondary-foreground: #F5E9CE;
+  --muted: #2A211C;
+  --muted-foreground: #CBBBA0;
+  --accent: #E8C26E;
+  --accent-foreground: #14100E;
   --destructive: #DC2626;
-  --border: #2A2A2A;
-  --input: #2A2A2A;
-  --ring: #42B4FF;
-  --sidebar: #1A1A1A;
-  --sidebar-foreground: #FFFFFF;
-  --sidebar-primary: #42B4FF;
-  --sidebar-primary-foreground: #111111;
-  --sidebar-accent: #1A1A1A;
-  --sidebar-accent-foreground: #FFFFFF;
-  --sidebar-border: #2A2A2A;
-  --sidebar-ring: #42B4FF;
+  --border: #3D312A;
+  --input: #3D312A;
+  --ring: #E8C26E;
+  --sidebar: #1B1512;
+  --sidebar-foreground: #F5E9CE;
+  --sidebar-primary: #8E1713;
+  --sidebar-primary-foreground: #F5E9CE;
+  --sidebar-accent: #2A211C;
+  --sidebar-accent-foreground: #F5E9CE;
+  --sidebar-border: #3D312A;
+  --sidebar-ring: #E8C26E;
+}
+
+/* Permukaan kertas koran tua + tekstur serat tipis ala poster2.jpeg */
+.vintage-paper {
+  background-color: #EDE1C6;
+  background-image:
+    radial-gradient(circle at 12% 10%, rgba(255, 250, 236, 0.55) 0%, transparent 48%),
+    radial-gradient(circle at 88% 85%, rgba(162, 134, 88, 0.18) 0%, transparent 52%),
+    repeating-linear-gradient(
+      0deg,
+      rgba(26, 21, 18, 0.014) 0px,
+      rgba(26, 21, 18, 0.014) 1px,
+      transparent 1px,
+      transparent 4px
+    );
+}
+
+/* Permukaan poster merah tua sinematik ala poster.jpeg */
+.poster-crimson {
+  background-color: #8E1713;
+  background-image:
+    radial-gradient(circle at 65% 42%, rgba(232, 194, 110, 0.22) 0%, transparent 38%),
+    radial-gradient(circle at 50% 50%, rgba(168, 28, 22, 0.45) 0%, rgba(78, 10, 8, 0.92) 100%),
+    repeating-linear-gradient(
+      -45deg,
+      rgba(245, 233, 206, 0.025) 0px,
+      rgba(245, 233, 206, 0.025) 1px,
+      transparent 1px,
+      transparent 5px
+    );
+}
+
+/* Garis pembatas koran ganda tebal ala poster2.jpeg */
+.broadsheet-rule {
+  border-top: 3px solid #1A1512;
+  border-bottom: 1px solid #1A1512;
+  height: 7px;
+  width: 100%;
+}
+
+/* Bingkai cetak offset khas poster */
+.poster-frame {
+  border: 2px solid #1A1512;
+  box-shadow: 5px 5px 0px #1A1512;
+}
+
+.poster-frame-sm {
+  border: 1.5px solid #1A1512;
+  box-shadow: 3px 3px 0px #1A1512;
 }
 
 @layer base {
@@ -134,7 +203,10 @@
     outline-offset: 2px;
   }
   body {
-    @apply bg-white text-ink;
+    @apply bg-parchment text-ink;
+    background-image:
+      radial-gradient(circle at 12% 10%, rgba(255, 250, 236, 0.52) 0%, transparent 48%),
+      radial-gradient(circle at 88% 85%, rgba(162, 134, 88, 0.16) 0%, transparent 52%);
   }
   html {
     @apply font-sans;

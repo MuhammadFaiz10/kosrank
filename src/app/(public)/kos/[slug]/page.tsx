@@ -227,22 +227,22 @@ export default async function KosDetailPage({
 
           {/* Rekomendasi (dari mesin rekomendasi, dibungkus bahasa konsumen) */}
           {tier && (
-            <div className="bg-white border border-hairline p-4 text-left">
-              <div className="flex items-center gap-1.5 text-ink font-semibold text-[13px] mb-2">
-                <Award className="w-4 h-4 text-ink" aria-hidden="true" />
+            <div className="bg-paper border-[1.5px] border-ink p-4 text-left">
+              <div className="flex items-center gap-1.5 text-crimson font-semibold text-[13px] mb-2">
+                <Award className="w-4 h-4 text-crimson" aria-hidden="true" />
                 <span>Rekomendasi</span>
               </div>
               <div className="font-display text-[18px] font-bold text-ink">
                 {tier.label} untuk mahasiswa
               </div>
-              <div className="mt-3 pt-3 border-t border-hairline text-[11px] text-body leading-relaxed">
+              <div className="mt-3 pt-3 border-t border-ink/25 text-[11px] text-body leading-relaxed">
                 Dipilih berdasarkan harga, fasilitas, jarak ke UBSI Margonda, ukuran kamar, dan rating.
               </div>
             </div>
           )}
 
           {/* Peta lokasi (peta asli, titik acuan UBSI) */}
-          <div className="bg-white border border-hairline p-4 text-left">
+          <div className="bg-paper border-[1.5px] border-ink p-4 text-left">
             <h4 className="font-display font-semibold text-[13px] text-ink mb-2.5 flex items-center gap-1">
               <Compass className="w-4 h-4 text-ink" aria-hidden="true" />
               Peta Lokasi

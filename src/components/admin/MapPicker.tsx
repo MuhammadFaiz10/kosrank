@@ -126,11 +126,10 @@ export default function MapPicker({
       // Add zoom control to bottom right for cleaner UI
       L.control.zoom({ position: "bottomright" }).addTo(mapRef.current);
 
-      // Tile Layer (OpenStreetMap CartoDB Voyager tiles - gorgeous and modern)
-      L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
-        subdomains: "abcd",
-        maxZoom: 20,
+      // Tile Layer OpenStreetMap standar (tanpa API key)
+      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+        maxZoom: 19,
       }).addTo(mapRef.current);
 
       // Custom marker icon with glowing ping effect
@@ -299,7 +298,7 @@ export default function MapPicker({
       </div>
 
       {/* Map Element */}
-      <div className="relative w-full h-[220px] rounded-2xl overflow-hidden border border-line shadow-inner bg-surface-muted">
+      <div className="relative z-0 isolate w-full h-[220px] rounded-2xl overflow-hidden border border-line shadow-inner bg-surface-muted">
         <div ref={mapContainerRef} className="w-full h-full z-10" />
 
         {/* Floating coordinates badge */}

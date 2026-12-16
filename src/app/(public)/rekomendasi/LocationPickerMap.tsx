@@ -59,13 +59,12 @@ export function LocationPickerMap({ lat, lng, label, onSelect }: LocationPickerM
         zoom: 14,
       });
 
-      L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
-        subdomains: "abcd",
-        maxZoom: 20,
+      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 19,
       }).addTo(map);
 
       const pinIcon = L.divIcon({
-        html: `<div style="display:flex;flex-direction:column;align-items:center;"><div style="background:#111111;color:#FFFFFF;padding:6px;border:2px solid #42B4FF;box-shadow:0 2px 8px rgba(0,0,0,0.25);"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></div></div>`,
+        html: `<div style="display:flex;flex-direction:column;align-items:center;"><div style="background:#8E1713;color:#F5E9CE;padding:6px;border:2px solid #1A1512;box-shadow:0 2px 8px rgba(0,0,0,0.28);"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></div></div>`,
         className: "",
         iconSize: [28, 28],
         iconAnchor: [14, 28],
@@ -135,10 +134,10 @@ export function LocationPickerMap({ lat, lng, label, onSelect }: LocationPickerM
   }, [lat, lng]);
 
   return (
-    <div className="relative w-full h-[260px] sm:h-[300px] bg-surface border border-hairline overflow-hidden">
+    <div className="relative z-0 isolate w-full h-[260px] sm:h-[300px] bg-parchment border-[1.5px] border-ink overflow-hidden">
       <div
         ref={containerRef}
-        className="w-full h-full"
+        className="w-full h-full sepia-[0.16] contrast-[1.02]"
         aria-label={`Peta pemilih titik acuan lokasi: ${label}`}
       />
       {status === "loading" && (
@@ -155,7 +154,7 @@ export function LocationPickerMap({ lat, lng, label, onSelect }: LocationPickerM
         </div>
       )}
       {status === "ready" && (
-        <div className="pointer-events-none absolute bottom-3 left-3 z-[400] bg-white/95 border border-hairline px-3 py-1.5 text-[11px] text-ink font-medium">
+        <div className="pointer-events-none absolute bottom-3 left-3 z-[400] bg-paper/95 border border-ink px-3 py-1.5 text-[11px] font-mono text-ink font-medium">
           Klik di mana saja pada peta untuk memindahkan titik acuan ({lat.toFixed(4)}, {lng.toFixed(4)})
         </div>
       )}

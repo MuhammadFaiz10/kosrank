@@ -24,7 +24,7 @@ export function BuyBox({ kosName, price, isActive, booking_url }: BuyBoxProps) {
   const estimatedTotal = price * duration;
 
   return (
-    <div className="bg-white border border-hairline p-5 text-left relative overflow-hidden">
+    <div className="bg-paper poster-frame-sm p-5 text-left relative overflow-hidden">
       {/* Harga bulanan */}
       <div className="flex items-baseline gap-0.5 text-ink mb-1">
         <span className="text-[13px] font-normal align-super">Rp</span>
@@ -49,7 +49,7 @@ export function BuyBox({ kosName, price, isActive, booking_url }: BuyBoxProps) {
             id="estimasi-durasi"
             value={duration}
             onChange={(e) => setDuration(parseInt(e.target.value, 10))}
-            className="w-full border border-hairline bg-white px-2.5 py-1.5 text-[12.5px] text-ink focus:border-ink cursor-pointer"
+            className="w-full border-[1.5px] border-ink bg-paper px-2.5 py-1.5 text-[12.5px] text-ink focus:border-crimson cursor-pointer"
           >
             {DURATION_OPTIONS.map((opt) => (
               <option key={opt.months} value={opt.months}>
@@ -96,7 +96,7 @@ export function BuyBox({ kosName, price, isActive, booking_url }: BuyBoxProps) {
               target="_blank"
               rel="noopener noreferrer"
               aria-label={`Pesan ${kosName} di Mamikos (buka tab baru)`}
-              className="w-full bg-skycta hover:bg-skyctahover text-ink text-[13px] font-semibold min-h-11 px-4 flex items-center justify-center gap-2 transition-colors"
+              className="w-full bg-crimson hover:bg-crimson-hover text-cream border-[1.5px] border-ink text-[13px] font-bold min-h-11 px-4 flex items-center justify-center gap-2 transition-colors"
             >
               <span>Pesan Kos di Mamikos</span>
               <ExternalLink className="w-4 h-4 shrink-0" aria-hidden="true" />

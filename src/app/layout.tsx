@@ -1,19 +1,35 @@
 import type { Metadata } from "next";
-import { Inter, JetBrains_Mono } from "next/font/google";
+import { Caveat, Fraunces, JetBrains_Mono, Lora } from "next/font/google";
 import "./globals.css";
 import { Providers } from "@/components/Providers";
 
-const inter = Inter({
+const fraunces = Fraunces({
+  subsets: ["latin"],
+  weight: ["600", "700", "800", "900"],
+  variable: "--font-display",
+});
+
+const lora = Lora({
   subsets: ["latin"],
   weight: ["400", "500", "600", "700"],
   variable: "--font-sans",
 });
-const jetbrainsMono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-mono" });
+
+const caveat = Caveat({
+  subsets: ["latin"],
+  weight: ["500", "600", "700"],
+  variable: "--font-hand",
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ["latin"],
+  variable: "--font-mono",
+});
 
 export const metadata: Metadata = {
-  title: "PilKos – Temukan Kos Terbaik di Depok",
+  title: "PiLKos | Pilih Kos Terbaik Mahasiswa UBSI Margonda",
   description:
-    "Cari kos nyaman di sekitar kampus UBSI Margonda, Depok. Bandingkan harga, fasilitas, dan jarak kampus dengan estimasi biaya dan rekomendasi otomatis.",
+    "Website pemilihan kos terbaik untuk mahasiswa UBSI Margonda Kampus A. Dihitung otomatis dengan metode SPK SAW, bukan ditebak.",
 };
 
 export default function RootLayout({
@@ -23,7 +39,9 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="id" suppressHydrationWarning>
-      <body className={`${inter.variable} ${jetbrainsMono.variable} font-sans antialiased`}>
+      <body
+        className={`${fraunces.variable} ${lora.variable} ${caveat.variable} ${jetbrainsMono.variable} font-sans antialiased`}
+      >
         <Providers>{children}</Providers>
       </body>
     </html>
