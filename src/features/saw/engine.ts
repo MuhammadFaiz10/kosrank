@@ -54,6 +54,7 @@ export async function calculateDynamicSAWDetails(customLat?: number, customLng?:
         include: { facility: true },
       },
       images: true,
+      ratingKecocokan: { select: { criteriaCode: true, nilai: true } },
     },
   });
 
@@ -95,11 +96,22 @@ export async function calculateDynamicSAWDetails(customLat?: number, customLng?:
 
     // Ranking global murni dari data — tanpa override nama (override hanya
     // untuk tampilan terisolasi /saw via getSAWCalculationDetails)
-    scoreMatrix[kos.id]["C1"] = getC1Score(kos.price);
-    scoreMatrix[kos.id]["C2"] = getC2Score(facilityLevelFromCount(kos.facilities.length));
-    scoreMatrix[kos.id]["C3"] = getC3Score(distKm);
-    scoreMatrix[kos.id]["C4"] = getC4Score(parseRoomArea(kos.roomSize));
-    scoreMatrix[kos.id]["C5"] = getC5Score(kos.rating);
+    const baseScores: Record<string, number> = {
+      C1: getC1Score(kos.price),
+      C2: getC2Score(facilityLevelFromCount(kos.facilities.length)),
+      C3: getC3Score(distKm),
+      C4: getC4Score(parseRoomArea(kos.roomSize)),
+      C5: getC5Score(kos.rating),
+    };
+
+    for (const criterion of criteriaList) {
+      scoreMatrix[kos.id][criterion.code] =
+        criterion.code in baseScores
+          ? baseScores[criterion.code]
+          : kos.ratingKecocokan.find(
+              (rating) => rating.criteriaCode === criterion.code
+            )?.nilai ?? 0;
+    }
   }
 
   // 4-5. Normalization + weighted sum (pure, shared math)
@@ -197,6 +209,7 @@ export async function getSAWCalculationDetails(kosIds?: string[], useSeededScore
       facilities: {
         include: { facility: true },
       },
+      ratingKecocokan: { select: { criteriaCode: true, nilai: true } },
     },
   });
 
@@ -211,6 +224,7 @@ export async function getSAWCalculationDetails(kosIds?: string[], useSeededScore
   const scoreMatrix: Record<string, Record<string, number>> = {};
   const targetLat = UBSI_MARGONDA_COORDS.lat;
   const targetLng = UBSI_MARGONDA_COORDS.lng;
+  const criteriaCodes = criteriaList.map((criterion) => criterion.code);
 
   for (const kos of kosList) {
     scoreMatrix[kos.id] = {};
@@ -220,15 +234,25 @@ export async function getSAWCalculationDetails(kosIds?: string[], useSeededScore
     // Override skor eksak Excel hanya untuk tampilan terisolasi 5 alternatif (/saw)
     const useSeeded = useSeededScores && isSeeded;
 
-    scoreMatrix[kos.id]["C1"] = useSeeded ? isSeeded.C1 : getC1Score(kos.price);
-    scoreMatrix[kos.id]["C2"] = useSeeded ? isSeeded.C2 : getC2Score(facilityLevelFromCount(kos.facilities.length));
-    scoreMatrix[kos.id]["C3"] = useSeeded ? isSeeded.C3 : getC3Score(distKm);
-    scoreMatrix[kos.id]["C4"] = useSeeded ? isSeeded.C4 : getC4Score(parseRoomArea(kos.roomSize));
-    scoreMatrix[kos.id]["C5"] = useSeeded ? isSeeded.C5 : getC5Score(kos.rating);
+    const baseScores: Record<string, number> = {
+      C1: useSeeded ? isSeeded.C1 : getC1Score(kos.price),
+      C2: useSeeded ? isSeeded.C2 : getC2Score(facilityLevelFromCount(kos.facilities.length)),
+      C3: useSeeded ? isSeeded.C3 : getC3Score(distKm),
+      C4: useSeeded ? isSeeded.C4 : getC4Score(parseRoomArea(kos.roomSize)),
+      C5: useSeeded ? isSeeded.C5 : getC5Score(kos.rating),
+    };
+
+    for (const code of criteriaCodes) {
+      scoreMatrix[kos.id][code] =
+        code in baseScores
+          ? baseScores[code]
+          : kos.ratingKecocokan.find(
+              (rating) => rating.criteriaCode === code
+            )?.nilai ?? 0;
+    }
   }
 
   const normalMatrix: Record<string, Record<string, number>> = {};
-  const criteriaCodes = ["C1", "C2", "C3", "C4", "C5"];
 
   for (const code of criteriaCodes) {
     const values = kosList.map((k) => scoreMatrix[k.id][code] || 0);

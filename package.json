@@ -12,6 +12,7 @@
     "seed:kost": "tsx prisma/seed_kost.ts",
     "db:migrate:local": "wrangler d1 migrations apply kosrank-db --local",
     "db:migrate:remote": "wrangler d1 migrations apply kosrank-db --remote",
+    "sync:mamikos": "tsx prisma/sync_mamikos_links.ts",
     "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
     "deploy": "opennextjs-cloudflare build && OPEN_NEXT_DEPLOY=true wrangler deploy",
     "upload": "opennextjs-cloudflare build && opennextjs-cloudflare upload",

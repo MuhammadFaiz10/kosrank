@@ -5,6 +5,7 @@ import { Shield, CheckCircle, AlertTriangle, ExternalLink, Calculator } from "lu
 import { isValidExternalBookingUrl } from "@/lib/mamikos";
 
 interface BuyBoxProps {
+  kosId: string;
   kosName: string;
   price: number;
   isActive: boolean;
@@ -18,7 +19,7 @@ const DURATION_OPTIONS = [
   { months: 12, label: "12 Bulan (1 Tahun)" },
 ];
 
-export function BuyBox({ kosName, price, isActive, booking_url }: BuyBoxProps) {
+export function BuyBox({ kosId, kosName, price, isActive, booking_url }: BuyBoxProps) {
   const [duration, setDuration] = useState(1);
   const hasValidLink = isValidExternalBookingUrl(booking_url);
   const estimatedTotal = price * duration;
@@ -92,7 +93,7 @@ export function BuyBox({ kosName, price, isActive, booking_url }: BuyBoxProps) {
         {isActive && hasValidLink ? (
           <>
             <a
-              href={booking_url}
+              href={`/api/outbound/mamikos?kosId=${encodeURIComponent(kosId)}`}
               target="_blank"
               rel="noopener noreferrer"
               aria-label={`Pesan ${kosName} di Mamikos (buka tab baru)`}

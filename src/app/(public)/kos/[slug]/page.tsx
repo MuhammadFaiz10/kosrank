@@ -219,6 +219,7 @@ export default async function KosDetailPage({
         {/* RIGHT COLUMN: Estimasi biaya, link Mamikos & info pendukung (lg:col-span-3, sticky) */}
         <div className="lg:col-span-3 lg:sticky lg:top-28 space-y-4">
           <BuyBox
+            kosId={kos.id}
             kosName={kos.name}
             price={kos.price}
             isActive={kos.isActive}

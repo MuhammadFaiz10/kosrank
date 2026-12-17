@@ -28,6 +28,12 @@ import {
   type WeightInputMode,
 } from "@/features/saw/user-weights";
 import { LocationPickerMap } from "./LocationPickerMap";
+import { SawCalculationSteps } from "@/components/saw/SawCalculationSteps";
+import { PublicCriteriaRubric } from "@/components/saw/PublicCriteriaRubric";
+import {
+  CriteriaManager,
+  type CriteriaItem,
+} from "@/components/saw/CriteriaManager";
 
 export interface RecommendationCriteria {
   code: string;
@@ -61,10 +67,18 @@ export interface RecommendationItem {
   };
 }
 
+export interface RecommendationSubCriteria {
+  id: string;
+  name: string;
+  value: string;
+  score: number;
+}
+
 export interface RecommendationsPayload {
   reference: { lat: number; lng: number };
   criteria: RecommendationCriteria[];
   extrema: Record<string, { min: number; max: number }>;
+  subCriteria: Record<string, RecommendationSubCriteria[]>;
   data: RecommendationItem[];
 }
 
@@ -134,7 +148,15 @@ function formatDistance(meters: number): string {
   return `${Math.round(meters)} m`;
 }
 
-export function RekomendasiClient({ initialData }: { initialData: RecommendationsPayload }) {
+export function RekomendasiClient({
+  initialData,
+  canManage,
+  adminCriteria,
+}: {
+  initialData: RecommendationsPayload;
+  canManage: boolean;
+  adminCriteria: CriteriaItem[];
+}) {
   const reduceMotion = useReducedMotion();
 
   const [payload, setPayload] = useState<RecommendationsPayload>(initialData);
@@ -359,12 +381,13 @@ export function RekomendasiClient({ initialData }: { initialData: Recommendation
           throw new Error(json.error || "Gagal menghitung ulang rekomendasi.");
         }
 
-        setPayload({
+        setPayload((previous) => ({
           reference: json.reference,
           criteria: json.criteria,
           extrema: json.extrema,
           data: json.data,
-        });
+          subCriteria: previous.subCriteria,
+        }));
         setLatInput(Number(json.reference.lat).toFixed(6));
         setLngInput(Number(json.reference.lng).toFixed(6));
         setCustomLabel(nextLabel);
@@ -500,7 +523,7 @@ export function RekomendasiClient({ initialData }: { initialData: Recommendation
             Atur Bobot SAW
           </a>
           <a
-            href="#transparansi-saw"
+            href="#perhitungan-saw-lengkap"
             className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 border-[1.5px] border-ink bg-paper hover:bg-surface text-[13px] font-semibold text-ink transition-colors focus-visible:outline-2 focus-visible:outline-crimson"
           >
             <Calculator className="w-4 h-4 text-crimson" aria-hidden="true" />
@@ -508,6 +531,26 @@ export function RekomendasiClient({ initialData }: { initialData: Recommendation
           </a>
         </div>
       </div>
+
+      <nav aria-label="Bagian data SAW" className="mt-4 flex flex-wrap gap-2">
+        {[
+          { href: "#transparansi-saw", label: "Kriteria & Bobot" },
+          { href: "#sub-kriteria-saw", label: "Sub Kriteria" },
+          { href: "#perhitungan-saw-lengkap", label: "Perhitungan" },
+          { href: "#hasil-akhir-saw", label: "Hasil Akhir" },
+          ...(canManage
+            ? [{ href: "#kelola-kriteria-pengguna", label: "Kelola Kriteria" }]
+            : []),
+        ].map((item) => (
+          <a
+            key={item.href}
+            href={item.href}
+            className="inline-flex items-center justify-center min-h-[40px] px-3 border border-hairline bg-white hover:border-ink text-[12px] font-semibold text-ink transition-colors focus-visible:outline-2 focus-visible:outline-crimson"
+          >
+            {item.label}
+          </a>
+        ))}
+      </nav>
 
       {/* Pemilih Lokasi Referensi */}
       <section
@@ -1106,7 +1149,7 @@ export function RekomendasiClient({ initialData }: { initialData: Recommendation
       <section
         id="transparansi-saw"
         aria-labelledby="saw-transparency-heading"
-        className="mt-12 pt-10 border-t border-hairline space-y-6"
+        className="mt-12 pt-10 border-t border-hairline space-y-6 scroll-mt-24"
       >
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div>
@@ -1189,6 +1232,8 @@ export function RekomendasiClient({ initialData }: { initialData: Recommendation
             </p>
           </div>
         </div>
+
+        <span id="hasil-akhir-saw" className="block scroll-mt-24" aria-hidden="true" />
 
         {/* Tab Switcher Tabel Matriks */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -1384,6 +1429,26 @@ export function RekomendasiClient({ initialData }: { initialData: Recommendation
           </div>
         )}
       </section>
+
+      <PublicCriteriaRubric
+        criteria={activeCriteria}
+        subCriteria={payload.subCriteria}
+      />
+
+      {canManage && <CriteriaManager criteria={adminCriteria} />}
+
+      <SawCalculationSteps
+        criteria={activeCriteria}
+        rows={computedData.map((item) => ({
+          id: item.id,
+          name: item.name,
+          ranking: item.ranking,
+          score: item.score,
+          rawScores: item.saw.rawScores,
+          normalizedScores: item.saw.normalizedScores,
+          weightedScores: item.saw.weightedScores,
+        }))}
+      />
 
       {/* Banner Eksplorasi Lanjutan */}
       <div className="mt-10 bg-paper border-2 border-ink p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">

@@ -1,4 +1,6 @@
 import { calculateDynamicSAWDetails } from "@/features/saw/engine";
+import { auth } from "@/auth";
+import { prisma } from "@/lib/prisma";
 import { RekomendasiClient, type RecommendationsPayload } from "./RekomendasiClient";
 
 export const metadata = {
@@ -29,15 +31,44 @@ export default async function RekomendasiPage({
   const parsedLng = parseCoord(params.lng, -180, 180);
 
   const hasValidPair = parsedLat !== undefined && parsedLng !== undefined;
-  const result = await calculateDynamicSAWDetails(
-    hasValidPair ? parsedLat : undefined,
-    hasValidPair ? parsedLng : undefined
-  );
+  const [result, criteriaRubric] = await Promise.all([
+    calculateDynamicSAWDetails(
+      hasValidPair ? parsedLat : undefined,
+      hasValidPair ? parsedLng : undefined
+    ),
+    prisma.criteria.findMany({
+      include: { subCriteria: { orderBy: { score: "asc" } } },
+      orderBy: { code: "asc" },
+    }),
+  ]);
+
+  const session = await auth();
+  const canManage = Boolean(session?.user?.id);
+
+  const criteriaSignature = criteriaRubric
+    .map(
+      (criterion) =>
+        `${criterion.code}:${criterion.weight}:${criterion.attribute}:${criterion.subCriteria
+          .map((sub) => `${sub.id}:${sub.value}:${sub.score}`)
+          .join(",")}`
+    )
+    .join("|");
 
   const initialData: RecommendationsPayload = {
     reference: result.reference,
     criteria: result.criteria,
     extrema: result.extrema,
+    subCriteria: Object.fromEntries(
+      criteriaRubric.map((criterion) => [
+        criterion.code,
+        criterion.subCriteria.map((sub) => ({
+          id: sub.id,
+          name: sub.name,
+          value: sub.value,
+          score: sub.score,
+        })),
+      ])
+    ),
     data: result.ranked.map((item) => ({
       id: item.kos.id,
       name: item.kos.name,
@@ -64,5 +95,12 @@ export default async function RekomendasiPage({
     })),
   };
 
-  return <RekomendasiClient initialData={initialData} />;
+  return (
+    <RekomendasiClient
+      key={criteriaSignature}
+      initialData={initialData}
+      canManage={canManage}
+      adminCriteria={criteriaRubric}
+    />
+  );
 }

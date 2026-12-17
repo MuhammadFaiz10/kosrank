@@ -11,8 +11,10 @@ import {
   Target,
   ExternalLink,
   BarChart3,
+  MousePointerClick,
 } from "lucide-react";
 import Link from "next/link";
+import { TrafficChart } from "@/components/admin/TrafficChart";
 
 export const dynamic = "force-dynamic";
 
@@ -64,6 +66,85 @@ export default async function AdminDashboardPage() {
   ]);
 
   const avgPrice = Math.round(avgPriceAgg._avg.price ?? 0);
+
+  const analyticsStart = new Date();
+  analyticsStart.setHours(0, 0, 0, 0);
+  analyticsStart.setDate(analyticsStart.getDate() - 13);
+
+  const [
+    totalViews,
+    uniqueVisitorRows,
+    totalClicks,
+    analyticsEvents,
+    clickGroups,
+  ] = await Promise.all([
+    prisma.analyticsEvent.count({ where: { type: "PAGE_VIEW" } }),
+    prisma.analyticsEvent.findMany({
+      where: { type: "PAGE_VIEW", sessionId: { not: null } },
+      distinct: ["sessionId"],
+      select: { sessionId: true },
+    }),
+    prisma.analyticsEvent.count({ where: { type: "MAMIKOS_CLICK" } }),
+    prisma.analyticsEvent.findMany({
+      where: {
+        createdAt: { gte: analyticsStart },
+        type: { in: ["PAGE_VIEW", "MAMIKOS_CLICK"] },
+      },
+      select: { type: true, createdAt: true },
+    }),
+    prisma.analyticsEvent.groupBy({
+      by: ["kosId"],
+      where: { type: "MAMIKOS_CLICK", kosId: { not: null } },
+      _count: { kosId: true },
+      orderBy: { _count: { kosId: "desc" } },
+      take: 8,
+    }),
+  ]);
+
+  const clickKos = await prisma.kos.findMany({
+    where: {
+      id: {
+        in: clickGroups
+          .map((group) => group.kosId)
+          .filter((id): id is string => Boolean(id)),
+      },
+    },
+    select: { id: true, name: true, slug: true },
+  });
+
+  const topMamikosClicks = clickGroups
+    .map((group) => ({
+      kos: clickKos.find((kos) => kos.id === group.kosId),
+      count: group._count.kosId,
+    }))
+    .filter(
+      (item): item is { kos: (typeof clickKos)[number]; count: number } =>
+        Boolean(item.kos)
+    );
+
+  const dayKey = (date: Date) =>
+    `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
+
+  const trafficCounts = new Map<string, { views: number; clicks: number }>();
+  for (const event of analyticsEvents) {
+    const key = dayKey(new Date(event.createdAt));
+    const current = trafficCounts.get(key) ?? { views: 0, clicks: 0 };
+    if (event.type === "PAGE_VIEW") current.views++;
+    else current.clicks++;
+    trafficCounts.set(key, current);
+  }
+
+  const trafficData = Array.from({ length: 14 }, (_, index) => {
+    const date = new Date();
+    date.setHours(0, 0, 0, 0);
+    date.setDate(date.getDate() - (13 - index));
+    const counts = trafficCounts.get(dayKey(date)) ?? { views: 0, clicks: 0 };
+    return {
+      label: date.toLocaleDateString("id-ID", { day: "numeric", month: "short" }),
+      views: counts.views,
+      clicks: counts.clicks,
+    };
+  });
 
   const stats = [
     {
@@ -164,6 +245,58 @@ export default async function AdminDashboardPage() {
             </div>
           </div>
         ))}
+      </div>
+
+      {/* Traffic & Mamikos click analytics */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <TrafficChart
+          data={trafficData}
+          totalViews={totalViews}
+          uniqueVisitors={uniqueVisitorRows.length}
+          totalClicks={totalClicks}
+        />
+
+        <div className="bg-white rounded-2xl border border-line p-6 shadow-sm flex flex-col">
+          <div className="flex items-center gap-2 mb-1">
+            <MousePointerClick className="w-5 h-5 text-emerald-600" />
+            <h2 className="font-display font-semibold text-ink-900 text-[16px]">
+              Klik Mamikos per Kos
+            </h2>
+          </div>
+          <p className="text-xs text-ink-500">
+            Kos yang paling sering dibuka menuju listing Mamikos.
+          </p>
+
+          {topMamikosClicks.length > 0 ? (
+            <ol className="mt-4 space-y-2.5 flex-1">
+              {topMamikosClicks.map(({ kos, count }, index) => (
+                <li key={kos.id} className="flex items-center gap-3">
+                  <span className="w-6 h-6 rounded-full bg-surface-muted border border-line flex items-center justify-center text-[10px] font-bold text-ink-700 shrink-0">
+                    {index + 1}
+                  </span>
+                  <Link
+                    href={`/kos/${kos.slug}`}
+                    className="min-w-0 flex-1 text-[12.5px] font-semibold text-ink-900 truncate hover:text-brand-700 transition-colors"
+                  >
+                    {kos.name}
+                  </Link>
+                  <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full shrink-0">
+                    {count} klik
+                  </span>
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <div className="flex-1 flex flex-col items-center justify-center py-10 text-center text-ink-500">
+              <MousePointerClick className="w-8 h-8 opacity-30 mb-2" />
+              <p className="text-xs">Belum ada klik Mamikos.</p>
+            </div>
+          )}
+
+          <div className="border-t border-line pt-3 mt-4 text-[11px] text-ink-500">
+            Total {totalClicks} klik dari {totalViews} kunjungan.
+          </div>
+        </div>
       </div>
 
       {/* Analytics Grid: Price Distribution & Gender Segmentation */}
