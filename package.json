@@ -10,6 +10,7 @@
     "test": "vitest run",
     "seed": "tsx prisma/seed.ts",
     "seed:kost": "tsx prisma/seed_kost.ts",
+    "sync:mamikos": "tsx prisma/sync_mamikos_links.ts",
     "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
     "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
     "upload": "opennextjs-cloudflare build && opennextjs-cloudflare upload",

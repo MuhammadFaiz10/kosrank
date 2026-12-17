@@ -1,5 +1,6 @@
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
+import { PageViewTracker } from "@/components/analytics/PageViewTracker";
 import { prisma } from "@/lib/prisma";
 
 export default async function PublicLayout({
@@ -11,6 +12,7 @@ export default async function PublicLayout({
 
   return (
     <div className="flex flex-col min-h-screen">
+      <PageViewTracker />
       <Navbar totalKos={totalKos} />
       <main className="flex-1">{children}</main>
       <Footer />

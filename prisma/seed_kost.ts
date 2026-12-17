@@ -32,6 +32,7 @@ import {
 } from "../src/features/spk/spk";
 import { DEFAULT_CRITERIA } from "../src/features/spk/default-rubric";
 import { buildMamikosBookingUrl } from "../src/lib/mamikos";
+import { loadMamikosUrlByName } from "./mamikos-links";
 
 const pool = new Pool({ connectionString: process.env.DATABASE_URL });
 const prisma = new PrismaClient({ adapter: new PrismaPg(pool) });
@@ -134,6 +135,9 @@ async function main() {
   const sheetName = workbook.SheetNames.includes("Depok") ? "Depok" : workbook.SheetNames[0];
   const rows = XLSX.utils.sheet_to_json<ExcelRow>(workbook.Sheets[sheetName], { defval: "" });
   console.log(`📥 Membaca ${rows.length} baris dari sheet "${sheetName}"`);
+
+  const mamikosLinks = loadMamikosUrlByName();
+  console.log(`🔗 ${mamikosLinks.size} link listing Mamikos dari arsip`);
 
   // 2. Transformasi + dedup
   const seen = new Set<string>();
@@ -273,8 +277,11 @@ async function main() {
   // 7. Insert katalog real
   const stamp = Date.now().toString(36);
   let inserted = 0;
+  let linked = 0;
   for (const [i, k] of cleaned.entries()) {
     const slug = `${k.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}-${stamp}${i}`;
+    const bookingUrl = mamikosLinks.get(k.name);
+    if (bookingUrl) linked++;
     const created = await prisma.kos.create({
       data: {
         name: k.name,
@@ -285,7 +292,7 @@ async function main() {
         address: `${k.kec}, Depok`,
         campus: "UBSI Margonda",
         genderType: k.gender,
-        booking_url: buildMamikosBookingUrl(k.name, `${k.kec}, Depok`),
+        booking_url: bookingUrl ?? buildMamikosBookingUrl(k.name, `${k.kec}, Depok`),
         transit: k.transit,
         rating: k.rating,
         latitude: k.lat,
@@ -308,7 +315,9 @@ async function main() {
     }
     inserted++;
   }
-  console.log(`✅ ${inserted} kos asli dari data_kost.xlsx tersimpan`);
+  console.log(
+    `✅ ${inserted} kos asli dari data_kost.xlsx tersimpan (${linked} link Mamikos asli, ${inserted - linked} fallback pencarian)`
+  );
 
   // 8. Hitung ulang SAW (bobot dari tabel Criteria, skor C2 dari jumlah fasilitas)
   await calculateAndUpdateSAW();

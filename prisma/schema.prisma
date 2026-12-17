@@ -58,6 +58,7 @@ model Kos {
   images      KosImage[]
   facilities  KosFacility[]
   ratingKecocokan RatingKecocokan[]
+  analyticsEvents AnalyticsEvent[]
 }
 
 model KosImage {
@@ -138,4 +139,22 @@ enum CriteriaAttribute {
 enum FacilityType {
   ROOM
   PUBLIC
+}
+
+enum AnalyticsEventType {
+  PAGE_VIEW
+  MAMIKOS_CLICK
+}
+
+model AnalyticsEvent {
+  id        String             @id @default(cuid())
+  type      AnalyticsEventType
+  path      String?
+  kosId     String?
+  kos       Kos?               @relation(fields: [kosId], references: [id], onDelete: SetNull)
+  sessionId String?
+  createdAt DateTime           @default(now())
+
+  @@index([type, createdAt])
+  @@index([kosId])
 }
