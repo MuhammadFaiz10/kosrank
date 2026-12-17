@@ -18,6 +18,7 @@
  *   - campus = "UBSI Margonda" (titik acuan rekomendasi aplikasi)
  */
 import * as XLSX from "xlsx";
+import fs from "fs";
 import path from "path";
 import bcrypt from "bcryptjs";
 import { bindLocalD1 } from "./d1-bind";
@@ -137,6 +138,12 @@ async function main() {
 
   const mamikosLinks = loadMamikosUrlByName();
   console.log(`🔗 ${mamikosLinks.size} link listing Mamikos dari arsip`);
+
+  const imagesPath = path.join(__dirname, "mamikos-images.json");
+  const mamikosImages: Record<string, string[]> = fs.existsSync(imagesPath)
+    ? JSON.parse(fs.readFileSync(imagesPath, "utf8"))
+    : {};
+  console.log(`🖼  ${Object.keys(mamikosImages).length} kos punya foto Mamikos`);
 
   // 2. Transformasi + dedup
   const seen = new Set<string>();
@@ -277,6 +284,7 @@ async function main() {
   const stamp = Date.now().toString(36);
   let inserted = 0;
   let linked = 0;
+  let withImages = 0;
   for (const [i, k] of cleaned.entries()) {
     const slug = `${k.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}-${stamp}${i}`;
     const bookingUrl = mamikosLinks.get(k.name);
@@ -312,10 +320,17 @@ async function main() {
         await prisma.kosFacility.create({ data: { kosId: created.id, facilityId: facId } });
       }
     }
+
+    const imageUrls = mamikosImages[k.name] ?? [];
+    for (const url of imageUrls) {
+      await prisma.kosImage.create({ data: { kosId: created.id, url } });
+    }
+    if (imageUrls.length > 0) withImages++;
+
     inserted++;
   }
   console.log(
-    `✅ ${inserted} kos asli dari data_kost.xlsx tersimpan (${linked} link Mamikos asli, ${inserted - linked} fallback pencarian)`
+    `✅ ${inserted} kos asli dari data_kost.xlsx tersimpan (${linked} link Mamikos asli, ${inserted - linked} fallback pencarian, ${withImages} kos berfoto)`
   );
 
   // 8. Hitung ulang SAW (bobot dari tabel Criteria, skor C2 dari jumlah fasilitas)

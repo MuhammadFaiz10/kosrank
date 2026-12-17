@@ -13,6 +13,8 @@
     "db:migrate:local": "wrangler d1 migrations apply kosrank-db --local",
     "db:migrate:remote": "wrangler d1 migrations apply kosrank-db --remote",
     "sync:mamikos": "tsx prisma/sync_mamikos_links.ts",
+    "sync:mamikos-images": "tsx prisma/sync_mamikos_images.ts",
+    "scrape:mamikos-images": "tsx prisma/scrape_mamikos_images.ts",
     "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
     "deploy": "opennextjs-cloudflare build && OPEN_NEXT_DEPLOY=true wrangler deploy",
     "upload": "opennextjs-cloudflare build && opennextjs-cloudflare upload",
