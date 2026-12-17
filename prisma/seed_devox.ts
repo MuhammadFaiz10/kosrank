@@ -1,15 +1,11 @@
-import "dotenv/config";
-import { PrismaClient, FacilityType, GenderType } from '@prisma/client';
-import { PrismaPg } from "@prisma/adapter-pg";
-import { Pool } from "pg";
+import { FacilityType, GenderType } from '@prisma/client';
 import * as fs from 'fs';
 import * as path from 'path';
 import { calculateAndUpdateSAW } from '../src/features/saw/engine';
+import { bindLocalD1 } from './d1-bind';
+import { prisma } from '../src/lib/prisma';
 
-const connectionString = process.env.DATABASE_URL;
-const pool = new Pool({ connectionString });
-const adapter = new PrismaPg(pool);
-const prisma = new PrismaClient({ adapter });
+let disposeD1: (() => Promise<void>) | undefined;
 
 // Define lists to categorize facility types
 const ROOM_FACILITY_KEYWORDS = [
@@ -28,6 +24,7 @@ function getFacilityType(name: string): FacilityType {
 }
 
 async function main() {
+  disposeD1 = await bindLocalD1();
   console.log("🌱 Starting Devox database seeding...");
 
   // Load JSON file
@@ -180,13 +177,13 @@ async function main() {
 main()
   .then(async () => {
     await prisma.$disconnect();
-    await pool.end();
+    await disposeD1?.();
     console.log("🌱 Database seeding complete.");
     process.exit(0);
   })
   .catch(async (e) => {
     console.error(e);
     await prisma.$disconnect();
-    await pool.end();
+    await disposeD1?.();
     process.exit(1);
   });

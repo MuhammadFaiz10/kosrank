@@ -1,11 +1,9 @@
-import "dotenv/config";
-import { PrismaClient } from "@prisma/client";
-import { PrismaPg } from "@prisma/adapter-pg";
-import { Pool } from "pg";
+import { bindLocalD1 } from "../prisma/d1-bind";
+import { prisma } from "../src/lib/prisma";
+
+let disposeD1: (() => Promise<void>) | undefined;
 
 // Implementasi INDEPENDEN (bukan import engine) untuk memverifikasi hasil di DB
-const pool = new Pool({ connectionString: process.env.DATABASE_URL });
-const prisma = new PrismaClient({ adapter: new PrismaPg(pool) });
 
 const UBSI = { lat: -6.3685, lng: 106.8335 };
 function haversine(lat1: number, lon1: number, lat2: number, lon2: number): number {
@@ -29,6 +27,7 @@ const W = { C1: 0.3, C2: 0.3, C3: 0.2, C4: 0.1, C5: 0.1 };
 const ATTR = { C1: "COST", C2: "BENEFIT", C3: "COST", C4: "BENEFIT", C5: "BENEFIT" };
 
 async function main() {
+  disposeD1 = await bindLocalD1();
   const kos = await prisma.kos.findMany({
     where: { isActive: true },
     select: { id: true, name: true, price: true, roomSize: true, latitude: true, longitude: true, rating: true, finalScore: true, ranking: true, _count: { select: { facilities: true } } },
@@ -74,4 +73,4 @@ async function main() {
   const match = norm.every((k) => Math.abs(k.myScore - (k.dbScore ?? 0)) < 0.0005);
   console.log(`\n=== Semua ${norm.length} kos: hitung ulang == DB finalScore? ${match ? "YA" : "TIDAK"}`);
 }
-main().finally(async () => { await prisma.$disconnect(); await pool.end(); });
+main().finally(async () => { await prisma.$disconnect(); await disposeD1?.(); });

@@ -1,19 +1,16 @@
-import "dotenv/config"
-import { PrismaClient } from '@prisma/client'
-import { PrismaPg } from "@prisma/adapter-pg"
-import { Pool } from "pg"
+import type { PrismaClient } from '@prisma/client'
 import bcrypt from 'bcryptjs'
 import { calculateDistance, UBSI_MARGONDA_COORDS } from "../src/features/saw/engine"
 import { facilityLevelFromCount, nextKode, parseRoomSize, syncAllRatingKecocokan } from "../src/features/spk/spk"
 import { DEFAULT_CRITERIA } from "../src/features/spk/default-rubric"
 import { buildMamikosBookingUrl } from "../src/lib/mamikos"
+import { bindLocalD1 } from "./d1-bind"
+import { prisma } from "../src/lib/prisma"
 
-const connectionString = process.env.DATABASE_URL
-const pool = new Pool({ connectionString })
-const adapter = new PrismaPg(pool)
-const prisma = new PrismaClient({ adapter })
+let disposeD1: (() => Promise<void>) | undefined
 
 async function main() {
+  disposeD1 = await bindLocalD1()
   console.log('🌱 Seeding database from metode_saw_new.md...')
 
   const hash = (p: string) => bcrypt.hash(p, 10)
@@ -543,5 +540,5 @@ async function calculateAndUpdateSAWInSeed(prisma: PrismaClient) {
 }
 
 main()
-  .then(async () => { await prisma.$disconnect() })
-  .catch(async (e) => { console.error(e); await prisma.$disconnect(); process.exit(1) })
+  .then(async () => { await prisma.$disconnect(); await disposeD1?.() })
+  .catch(async (e) => { console.error(e); await prisma.$disconnect(); await disposeD1?.(); process.exit(1) })

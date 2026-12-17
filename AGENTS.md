@@ -8,7 +8,7 @@ Agent instructions for the KosRank repository. Read fully before coding; follow 
 - Runtime: Node.js 20+. Package manager is **npm** (`package-lock.json` is the only lockfile).
 - Framework: **Next.js 16.2.6** (App Router) + **React 19.2.4**. This Next.js version differs from older training data: read the relevant guide in `node_modules/next/dist/docs/` before writing route or middleware code. Route protection lives in `src/proxy.ts` (the Next 16 replacement for `middleware.ts`).
 - Language: **TypeScript 5**, `"strict": true`, path alias `@/*` → `src/*`.
-- Data layer: **Prisma 7** with driver adapter `@prisma/adapter-pg` (`pg`) on **PostgreSQL**. Client singleton in `src/lib/prisma.ts`; config in `prisma.config.ts` (loads `.env` via dotenv).
+- Data layer: **Prisma 7** with driver adapter `@prisma/adapter-d1` on **Cloudflare D1** (binding `DB`). Client singleton in `src/lib/prisma.ts`; config in `prisma.config.ts`; D1 migration SQL in `prisma/d1-migrations/`.
 - Auth: **NextAuth v5 beta** (`src/auth.ts`): Credentials provider, PrismaAdapter, JWT sessions, bcryptjs hashing, roles `ADMIN` and `USER` only.
 - UI: **Tailwind CSS v4** (CSS-first config in `src/app/globals.css`, no `tailwind.config.js`), **shadcn/ui** `base-nova` style built on `@base-ui/react` (NOT Radix), `lucide-react` icons, `framer-motion` on the landing page.
 - Validation: **zod v4** at every API/action boundary.
@@ -17,7 +17,7 @@ Agent instructions for the KosRank repository. Read fully before coding; follow 
 
 ## 2. Architecture & Directory Structure
 
-Data flow: route in `src/app` → server action (`src/features/*/actions.ts`) or route handler (`src/app/api/**`) → Prisma client (`src/lib/prisma.ts`) → PostgreSQL. Pure SAW math is isolated in `src/features/saw` and tested without a database.
+Data flow: route in `src/app` → server action (`src/features/*/actions.ts`) or route handler (`src/app/api/**`) → Prisma client (`src/lib/prisma.ts`) → Cloudflare D1 (binding `DB`). Pure SAW math is isolated in `src/features/saw` and tested without a database.
 
 ```
 src/
@@ -65,13 +65,18 @@ npm start                   # Serve the production build
 npm test                    # Run all Vitest tests (vitest run)
 npm run lint                # ESLint over the repo
 
-npx prisma generate         # Regenerate Prisma client after schema changes
-npx prisma db push          # Sync schema to the DB (no migrations folder is committed)
-npm run seed                # Base seeder (users, criteria, rubric)
-npm run seed:kost           # Catalog seeder from data_kost.xlsx (233 kos)
+npx prisma generate          # Regenerate Prisma client after schema changes
+npx prisma migrate diff --from-empty --to-schema prisma/schema.prisma --script --output prisma/d1-migrations/<file>.sql
+npm run db:migrate:local     # Apply D1 migrations to the local Wrangler D1
+npm run db:migrate:remote    # Apply D1 migrations to remote D1 (kosrank-db)
+npm run seed                 # Base seeder (users, criteria, rubric) via local D1 binding
+npm run seed:kost            # Catalog seeder from data_kost.xlsx (233 kos) via local D1 binding
+npm run preview              # Build + preview the Worker locally
+npm run deploy               # Build + deploy Worker to kosrank.hafizhfadh.id
 ```
 
-- Required env vars: `DATABASE_URL` (PostgreSQL) and `AUTH_SECRET`, both in `.env` (gitignored).
+- Runtime env vars: `AUTH_SECRET` is a Worker secret (`.dev.vars` locally); Cloudflare runtime reads the D1 binding `DB`. `DATABASE_URL` is only an optional local Prisma CLI fallback.
+- Deployment: Cloudflare Worker `kosrank` in account `Hafizh System` (`1026cb37c2e9558166572bbb1f21d7d4`), custom domain `kosrank.hafizhfadh.id`, D1 `kosrank-db`, R2 incremental cache `kosrank-cache` (`NEXT_INC_CACHE_R2_BUCKET`).
 - There is no Dockerfile, CI workflow, or e2e suite in this repo; do not assume one exists.
 
 ## 4. Coding Standards & Conventions
@@ -110,7 +115,7 @@ Do NOT edit manually:
 - Files under `docs/`: requirement/spec documents; update only when the task asks for it.
 
 Security:
-- Never commit, echo, or hardcode secrets. `DATABASE_URL` and `AUTH_SECRET` exist only in `.env` (gitignored); read them via `process.env`. Do not touch `.env` unless the task explicitly requires it.
+- Never commit, echo, or hardcode secrets. `AUTH_SECRET` is stored as a Worker secret (`.dev.vars` locally, gitignored); read it via `process.env`. Do not touch `.env` unless the task explicitly requires it. Database access uses the D1 `DB` binding.
 - Never log or return password hashes or reset tokens; password reset tokens are stored as SHA-256 hashes with expiry.
 - Never add fabricated statistics, testimonials, or compliance claims to the UI.
 
@@ -120,7 +125,7 @@ Before declaring any task done, run and pass all of these:
 1. `npm run lint` with zero errors.
 2. `npm test` with all tests passing. The SAW oracle tests (`src/features/saw/engine.test.ts`, `src/features/spk/spk.test.ts`) pin exact scores and rankings; change expected values only with a verifiable reason.
 3. `npm run build` must succeed (it runs the TypeScript check).
-4. After changing `prisma/schema.prisma`: run `npx prisma generate`, then `npx prisma db push`, and re-run the affected seeders when ranking data changes.
+4. After changing `prisma/schema.prisma`: run `npx prisma generate`, regenerate the D1 migration SQL in `prisma/d1-migrations/` with `npx prisma migrate diff --from-empty --to-schema prisma/schema.prisma --script`, apply it with `npm run db:migrate:local` / `npm run db:migrate:remote`, and re-run the affected seeders when ranking data changes.
 5. When SAW/SPK logic changes: verify the rendered rankings against actual DB data (`Kos.finalScore`, `Kos.ranking`). UI numbers must match the DB, and changing inputs (weights, selected alternatives) must visibly change the output.
 6. Document notable user-facing changes in `CHANGELOG.md` (Keep a Changelog format, SemVer versioning).
 7. Track work with the `bd` (Beads) CLI per the Beads section below; run `bd prime` if Beads context is missing.

@@ -9,6 +9,34 @@ interface MapPickerProps {
   onChange: (lat: number, lng: number, address?: string) => void;
 }
 
+interface Suggestion {
+  place_id?: number;
+  osm_id?: number;
+  lat: string;
+  lon: string;
+  display_name: string;
+}
+
+interface MapMarker {
+  setLatLng: (latlng: [number, number]) => void;
+  getLatLng: () => { lat: number; lng: number };
+  on: (event: string, handler: () => void | Promise<void>) => void;
+  addTo: (map: LeafletMap) => MapMarker;
+}
+
+interface LeafletMap {
+  setView: (latlng: [number, number], zoom: number) => void;
+  on: (event: string, handler: (e: { latlng: { lat: number; lng: number } }) => void | Promise<void>) => void;
+}
+
+interface LeafletNamespace {
+  map: (container: HTMLDivElement, options: { center: [number, number]; zoom: number; zoomControl: boolean }) => LeafletMap;
+  control: { zoom: (options: { position: string }) => { addTo: (map: LeafletMap) => void } };
+  tileLayer: (url: string, options: { attribution: string; maxZoom: number }) => { addTo: (map: LeafletMap) => void };
+  divIcon: (options: { html: string; className: string; iconSize: [number, number]; iconAnchor: [number, number] }) => unknown;
+  marker: (latlng: [number, number], options: { icon: unknown; draggable: boolean }) => MapMarker;
+}
+
 export default function MapPicker({
   defaultLat = -6.3685,
   defaultLng = 106.8335,
@@ -18,20 +46,19 @@ export default function MapPicker({
   const [searchQuery, setSearchQuery] = useState("");
   const [isSearching, setIsSearching] = useState(false);
   const [coords, setCoords] = useState({ lat: defaultLat, lng: defaultLng });
-  const mapRef = useRef<any>(null);
-  const markerRef = useRef<any>(null);
+  const mapRef = useRef<LeafletMap | null>(null);
+  const markerRef = useRef<MapMarker | null>(null);
   const [leafletLoaded, setLeafletLoaded] = useState(false);
 
   // Suggestions state
-  const [suggestions, setSuggestions] = useState<any[]>([]);
+  const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [isSuggesting, setIsSuggesting] = useState(false);
 
   // Debounced search suggestion API call
   useEffect(() => {
-    if (searchQuery.trim().length < 3) {
-      setSuggestions([]);
-      setShowSuggestions(false);
+    const query = searchQuery.trim();
+    if (query.length < 3) {
       return;
     }
 
@@ -40,10 +67,10 @@ export default function MapPicker({
       try {
         const response = await fetch(
           `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(
-            searchQuery
+            query
           )}&limit=5`
         );
-        const data = await response.json();
+        const data = (await response.json()) as Suggestion[];
         setSuggestions(data || []);
         setShowSuggestions(true);
       } catch (err) {
@@ -56,7 +83,15 @@ export default function MapPicker({
     return () => clearTimeout(delayDebounce);
   }, [searchQuery]);
 
-  const handleSelectSuggestion = (suggestion: any) => {
+  const handleQueryChange = (value: string) => {
+    setSearchQuery(value);
+    if (value.trim().length < 3) {
+      setSuggestions([]);
+      setShowSuggestions(false);
+    }
+  };
+
+  const handleSelectSuggestion = (suggestion: Suggestion) => {
     const { lat, lon, display_name } = suggestion;
     const newLat = parseFloat(parseFloat(lat).toFixed(6));
     const newLng = parseFloat(parseFloat(lon).toFixed(6));
@@ -112,25 +147,26 @@ export default function MapPicker({
   useEffect(() => {
     if (!leafletLoaded || !mapContainerRef.current) return;
 
-    const L = (window as any).L;
+    const L = (window as unknown as { L?: LeafletNamespace }).L;
     if (!L) return;
 
     // Initialize Map if not already initialized
     if (!mapRef.current) {
-      mapRef.current = L.map(mapContainerRef.current, {
+      const map = L.map(mapContainerRef.current, {
         center: [coords.lat, coords.lng],
         zoom: 15,
         zoomControl: false,
       });
+      mapRef.current = map;
 
       // Add zoom control to bottom right for cleaner UI
-      L.control.zoom({ position: "bottomright" }).addTo(mapRef.current);
+      L.control.zoom({ position: "bottomright" }).addTo(map);
 
       // Tile Layer OpenStreetMap standar (tanpa API key)
       L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
         maxZoom: 19,
-      }).addTo(mapRef.current);
+      }).addTo(map);
 
       // Custom marker icon with glowing ping effect
       const customIcon = L.divIcon({
@@ -148,14 +184,15 @@ export default function MapPicker({
       });
 
       // Add Marker
-      markerRef.current = L.marker([coords.lat, coords.lng], {
+      const marker = L.marker([coords.lat, coords.lng], {
         icon: customIcon,
         draggable: true,
-      }).addTo(mapRef.current);
+      }).addTo(map);
+      markerRef.current = marker;
 
       // Trigger change when marker is dragged
-      markerRef.current.on("dragend", async () => {
-        const position = markerRef.current.getLatLng();
+      marker.on("dragend", async () => {
+        const position = marker.getLatLng();
         const lat = parseFloat(position.lat.toFixed(6));
         const lng = parseFloat(position.lng.toFixed(6));
         setCoords({ lat, lng });
@@ -166,10 +203,10 @@ export default function MapPicker({
       });
 
       // Click on map to place marker
-      mapRef.current.on("click", async (e: any) => {
+      map.on("click", async (e) => {
         const lat = parseFloat(e.latlng.lat.toFixed(6));
         const lng = parseFloat(e.latlng.lng.toFixed(6));
-        markerRef.current.setLatLng([lat, lng]);
+        marker.setLatLng([lat, lng]);
         setCoords({ lat, lng });
         
         // Reverse geocode to auto-fill address
@@ -207,7 +244,7 @@ export default function MapPicker({
           searchQuery
         )}&limit=3`
       );
-      const data = await response.json();
+      const data = (await response.json()) as Suggestion[];
 
       if (data && data.length > 0) {
         const { lat, lon, display_name } = data[0];
@@ -245,7 +282,7 @@ export default function MapPicker({
             type="text"
             placeholder="Cari lokasi/daerah (Contoh: Margonda, Cinere...)"
             value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
+            onChange={(e) => handleQueryChange(e.target.value)}
             onKeyDown={handleKeyDown}
             onFocus={() => {
               if (suggestions.length > 0) setShowSuggestions(true);

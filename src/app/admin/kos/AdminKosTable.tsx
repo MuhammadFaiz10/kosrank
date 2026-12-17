@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { 
   Pencil, 
   Trash2, 
@@ -67,14 +67,6 @@ export function AdminKosTable({ kosList, allFacilities }: AdminKosTableProps) {
   const [editLat, setEditLat] = useState(-6.3685);
   const [editLng, setEditLng] = useState(106.8335);
   const [editAddress, setEditAddress] = useState("");
-
-  useEffect(() => {
-    if (editingKos) {
-      setEditLat(editingKos.latitude || -6.3685);
-      setEditLng(editingKos.longitude || 106.8335);
-      setEditAddress(editingKos.address || "");
-    }
-  }, [editingKos]);
 
   // Extract unique campus list for filtering dropdown
   const uniqueCampuses = Array.from(new Set(kosList.map((k) => k.campus))).filter(Boolean);
@@ -150,8 +142,9 @@ export function AdminKosTable({ kosList, allFacilities }: AdminKosTableProps) {
       await createKos(formData);
       setIsCreateOpen(false);
       e.currentTarget.reset();
-    } catch (err: any) {
-      alert("Gagal menambahkan kos: " + err.message);
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : String(err);
+      alert("Gagal menambahkan kos: " + message);
     }
   };
 
@@ -162,8 +155,9 @@ export function AdminKosTable({ kosList, allFacilities }: AdminKosTableProps) {
     try {
       await updateKos(editingKos.id, formData);
       setEditingKos(null);
-    } catch (err: any) {
-      alert("Gagal memperbarui kos: " + err.message);
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : String(err);
+      alert("Gagal memperbarui kos: " + message);
     }
   };
 
@@ -306,7 +300,12 @@ export function AdminKosTable({ kosList, allFacilities }: AdminKosTableProps) {
                   <td className="py-4 px-5 text-right">
                     <div className="flex items-center justify-end gap-2">
                       <button
-                        onClick={() => setEditingKos(kos)}
+                        onClick={() => {
+                          setEditingKos(kos);
+                          setEditLat(kos.latitude || -6.3685);
+                          setEditLng(kos.longitude || 106.8335);
+                          setEditAddress(kos.address || "");
+                        }}
                         className="p-1.5 rounded-lg border border-line bg-white text-ink-500 hover:text-brand-700 hover:border-brand-600/40 hover:bg-brand-100/30 transition-all cursor-pointer"
                         title="Edit Kos"
                       >

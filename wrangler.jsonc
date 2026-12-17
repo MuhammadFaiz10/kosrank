@@ -1,26 +1,44 @@
 {
-	"$schema": "node_modules/wrangler/config-schema.json",
-	"main": ".open-next/worker.js",
-	"name": "kosrank",
-	"compatibility_date": "2026-12-01",
-	"compatibility_flags": [
-		"nodejs_compat",
-		"global_fetch_strictly_public"
-	],
-	"assets": {
-		"directory": ".open-next/assets",
-		"binding": "ASSETS"
-	},
-	"services": [
-		{
-			"binding": "WORKER_SELF_REFERENCE",
-			"service": "kosrank"
-		}
-	],
-  "hyperdrive": [
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "main": ".open-next/worker.js",
+  "name": "kosrank",
+  "account_id": "1026cb37c2e9558166572bbb1f21d7d4",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": [
+    "nodejs_compat",
+    "global_fetch_strictly_public"
+  ],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "services": [
     {
-      "binding": "HYPERDRIVE",
-      "id": "8b1726bbfa6f421f9a85504075ba0331"
+      "binding": "WORKER_SELF_REFERENCE",
+      "service": "kosrank"
     }
-  ]
+  ],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "kosrank-db",
+      "database_id": "8c7f92b4-2f62-45df-960a-c7b7fd291646",
+      "migrations_dir": "prisma/d1-migrations"
+    }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "NEXT_INC_CACHE_R2_BUCKET",
+      "bucket_name": "kosrank-cache"
+    }
+  ],
+  "routes": [
+    {
+      "pattern": "kosrank.hafizhfadh.id",
+      "custom_domain": true
+    }
+  ],
+  "observability": {
+    "enabled": true
+  }
 }

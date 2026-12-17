@@ -37,9 +37,10 @@ export async function updateProfile(formData: FormData): Promise<ProfileUpdateRe
 
     revalidatePath("/profile")
     return { success: true, message: "Profil berhasil diperbarui." }
-  } catch (error: any) {
+  } catch (error) {
     console.error("Profile update error:", error)
-    return { success: false, message: "Terjadi kesalahan: " + (error.message || "Gagal memperbarui profil") }
+    const message = error instanceof Error ? error.message : ""
+    return { success: false, message: "Terjadi kesalahan: " + (message || "Gagal memperbarui profil") }
   }
 }
 
@@ -89,8 +90,9 @@ export async function updatePassword(formData: FormData): Promise<ProfileUpdateR
     })
 
     return { success: true, message: "Password berhasil diperbarui." }
-  } catch (error: any) {
+  } catch (error) {
     console.error("Password update error:", error)
-    return { success: false, message: "Terjadi kesalahan: " + (error.message || "Gagal memperbarui password") }
+    const message = error instanceof Error ? error.message : ""
+    return { success: false, message: "Terjadi kesalahan: " + (message || "Gagal memperbarui password") }
   }
 }

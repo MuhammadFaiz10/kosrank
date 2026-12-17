@@ -17,13 +17,11 @@
    *   - Fasilitas dipetakan ke 12 Facility kanonik; nama lain diabaikan
  *   - campus = "UBSI Margonda" (titik acuan rekomendasi aplikasi)
  */
-import "dotenv/config";
 import * as XLSX from "xlsx";
 import path from "path";
-import { PrismaClient } from "@prisma/client";
-import { PrismaPg } from "@prisma/adapter-pg";
-import { Pool } from "pg";
 import bcrypt from "bcryptjs";
+import { bindLocalD1 } from "./d1-bind";
+import { prisma } from "../src/lib/prisma";
 import { calculateAndUpdateSAW } from "../src/features/saw/engine";
 import {
   facilityLevelFromCount,
@@ -33,8 +31,7 @@ import {
 import { DEFAULT_CRITERIA } from "../src/features/spk/default-rubric";
 import { buildMamikosBookingUrl } from "../src/lib/mamikos";
 
-const pool = new Pool({ connectionString: process.env.DATABASE_URL });
-const prisma = new PrismaClient({ adapter: new PrismaPg(pool) });
+let disposeD1: (() => Promise<void>) | undefined;
 
 // ─── Koordinat pusat kecamatan (sama dengan seed.ts) ───────────────────────
 const KEC_COORDS: Record<string, { lat: number; lng: number }> = {
@@ -128,6 +125,8 @@ function mapFacilities(raw: string | undefined): string[] {
 }
 
 async function main() {
+  disposeD1 = await bindLocalD1();
+
   // 1. Baca workbook
   const filePath = path.join(__dirname, "..", "data_kost.xlsx");
   const workbook = XLSX.readFile(filePath);
@@ -328,5 +327,5 @@ main()
   })
   .finally(async () => {
     await prisma.$disconnect();
-    await pool.end();
+    await disposeD1?.();
   });
