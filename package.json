@@ -11,6 +11,8 @@
     "seed": "tsx prisma/seed.ts",
     "seed:kost": "tsx prisma/seed_kost.ts",
     "sync:mamikos": "tsx prisma/sync_mamikos_links.ts",
+    "sync:mamikos-images": "tsx prisma/sync_mamikos_images.ts",
+    "scrape:mamikos-images": "tsx prisma/scrape_mamikos_images.ts",
     "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
     "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
     "upload": "opennextjs-cloudflare build && opennextjs-cloudflare upload",
