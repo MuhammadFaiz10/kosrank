@@ -106,10 +106,19 @@ export function ExploreClient({
   const reduce = useReducedMotion();
   const [isPending, startTransition] = useTransition();
 
-  const [lokasi, setLokasi] = useState(params.lokasi || "");
-  const [areaDipilih, setAreaDipilih] = useState<string[]>(
-    params.lokasi ? params.lokasi.split(",").filter(Boolean) : []
-  );
+  const areaNameSet = useMemo(() => new Set(areas.map((a) => a.name)), [areas]);
+  const splitLokasiParam = useMemo(() => {
+    const parts = params.lokasi
+      ? params.lokasi.split(",").map((t) => t.trim()).filter(Boolean)
+      : [];
+    if (parts.length === 0) return { search: "", areas: [] as string[] };
+    const known = parts.filter((part) => areaNameSet.has(part));
+    if (known.length === parts.length) return { search: "", areas: known };
+    return { search: parts.join(", "), areas: [] as string[] };
+  }, [params.lokasi, areaNameSet]);
+
+  const [searchText, setSearchText] = useState(splitLokasiParam.search);
+  const [areaDipilih, setAreaDipilih] = useState<string[]>(splitLokasiParam.areas);
   const [kampus, setKampus] = useState(params.kampus || "");
   const [gender, setGender] = useState(params.gender || "");
   const [minHarga, setMinHarga] = useState(params.minHarga || "");
@@ -122,8 +131,17 @@ export function ExploreClient({
   const [lastParams, setLastParams] = useState(params);
   if (lastParams !== params) {
     setLastParams(params);
-    setLokasi(params.lokasi || "");
-    setAreaDipilih(params.lokasi ? params.lokasi.split(",").filter(Boolean) : []);
+    const parts = params.lokasi
+      ? params.lokasi.split(",").map((t) => t.trim()).filter(Boolean)
+      : [];
+    const known = parts.filter((part) => areaNameSet.has(part));
+    if (known.length === parts.length) {
+      setSearchText("");
+      setAreaDipilih(known);
+    } else {
+      setSearchText(parts.join(", "));
+      setAreaDipilih([]);
+    }
     setKampus(params.kampus || "");
     setGender(params.gender || "");
     setMinHarga(params.minHarga || "");
@@ -166,11 +184,11 @@ export function ExploreClient({
   }, [preferensi, criteria, bobot, allItems, scoreMatrix]);
 
   const toggleArea = (name: string) => {
-    setAreaDipilih((prev) => {
-      const gabung = prev.includes(name) ? prev.filter((a) => a !== name) : [...prev, name];
-      setLokasi(gabung.join(","));
-      return gabung;
-    });
+    const gabung = areaDipilih.includes(name)
+      ? areaDipilih.filter((a) => a !== name)
+      : [...areaDipilih, name];
+    setAreaDipilih(gabung);
+    setSearchText("");
   };
 
   const toggleFasilitas = (id: string) => {
@@ -180,7 +198,9 @@ export function ExploreClient({
   const buildParams = () => {
     const p = new URLSearchParams();
     if (kampus) p.set("kampus", kampus);
-    if (lokasi) p.set("lokasi", lokasi);
+    const lokasiParam =
+      areaDipilih.length > 0 ? areaDipilih.join(",") : searchText.trim();
+    if (lokasiParam) p.set("lokasi", lokasiParam);
     if (gender) p.set("gender", gender);
     if (minHarga) p.set("minHarga", minHarga);
     if (maxHarga) p.set("maxHarga", maxHarga);
@@ -196,7 +216,7 @@ export function ExploreClient({
   };
 
   const resetFilter = () => {
-    setLokasi("");
+    setSearchText("");
     setAreaDipilih([]);
     setKampus("");
     setGender("");
@@ -240,10 +260,10 @@ export function ExploreClient({
           <FilterGroup title="Pencarian" defaultOpen>
             <input
               type="text"
-              value={lokasi}
+              value={searchText}
               onChange={(e) => {
-                setLokasi(e.target.value);
-                setAreaDipilih(e.target.value ? e.target.value.split(",") : []);
+                setSearchText(e.target.value);
+                setAreaDipilih([]);
               }}
               placeholder="Nama kos, jalan, atau area..."
               aria-label="Cari nama kos, jalan, atau area"
@@ -253,7 +273,7 @@ export function ExploreClient({
 
           <FilterGroup title="Area / Kelurahan" defaultOpen>
             <div className="flex flex-wrap gap-1.5">
-              <ChipKecil label="Semua" aktif={areaDipilih.length === 0 && !lokasi} onClick={() => { setAreaDipilih([]); setLokasi(""); }} />
+              <ChipKecil label="Semua" aktif={areaDipilih.length === 0 && !searchText} onClick={() => { setAreaDipilih([]); setSearchText(""); }} />
               {areas.map((a) => (
                 <ChipKecil
                   key={a.name}

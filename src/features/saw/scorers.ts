@@ -4,7 +4,7 @@
  */
 
 // UBSI Margonda coordinates in Depok
-export const UBSI_MARGONDA_COORDS = { lat: -6.3685, lng: 106.8335 };
+export const UBSI_MARGONDA_COORDS = { lat: -6.3575291, lng: 106.8328596 };
 
 export function calculateDistance(
   lat1: number,

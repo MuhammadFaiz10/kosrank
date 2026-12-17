@@ -426,7 +426,7 @@ function getC6Score(transit: string): number {
 }
 
 async function calculateAndUpdateSAWInSeed(prisma: PrismaClient) {
-  const UBSI_MARGONDA_COORDS = { lat: -6.3685, lng: 106.8335 };
+  const UBSI_MARGONDA_COORDS = { lat: -6.3575291, lng: 106.8328596 };
 
   // 1. Get criteria
   const criteriaList = await prisma.criteria.findMany();

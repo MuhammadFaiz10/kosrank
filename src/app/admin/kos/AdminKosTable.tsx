@@ -60,18 +60,18 @@ export function AdminKosTable({ kosList, allFacilities }: AdminKosTableProps) {
   const [editingKos, setEditingKos] = useState<Kos | null>(null);
 
   // Coordinate and address states for dynamic MapPicker map
-  const [createLat, setCreateLat] = useState(-6.3685);
-  const [createLng, setCreateLng] = useState(106.8335);
+  const [createLat, setCreateLat] = useState(-6.3575291);
+  const [createLng, setCreateLng] = useState(106.8328596);
   const [createAddress, setCreateAddress] = useState("");
 
-  const [editLat, setEditLat] = useState(-6.3685);
-  const [editLng, setEditLng] = useState(106.8335);
+  const [editLat, setEditLat] = useState(-6.3575291);
+  const [editLng, setEditLng] = useState(106.8328596);
   const [editAddress, setEditAddress] = useState("");
 
   useEffect(() => {
     if (editingKos) {
-      setEditLat(editingKos.latitude || -6.3685);
-      setEditLng(editingKos.longitude || 106.8335);
+      setEditLat(editingKos.latitude || -6.3575291);
+      setEditLng(editingKos.longitude || 106.8328596);
       setEditAddress(editingKos.address || "");
     }
   }, [editingKos]);

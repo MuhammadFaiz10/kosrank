@@ -45,8 +45,8 @@ interface LandingPageInteractiveProps {
 }
 
 const UBSI_POINT = {
-  lat: -6.3685,
-  lng: 106.8335,
+  lat: -6.3575291,
+  lng: 106.8328596,
   label: "UBSI Margonda",
 };
 
