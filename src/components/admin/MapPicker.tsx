@@ -38,8 +38,8 @@ interface LeafletNamespace {
 }
 
 export default function MapPicker({
-  defaultLat = -6.3685,
-  defaultLng = 106.8335,
+  defaultLat = -6.3575291,
+  defaultLng = 106.8328596,
   onChange,
 }: MapPickerProps) {
   const mapContainerRef = useRef<HTMLDivElement>(null);

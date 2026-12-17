@@ -60,12 +60,12 @@ export function AdminKosTable({ kosList, allFacilities }: AdminKosTableProps) {
   const [editingKos, setEditingKos] = useState<Kos | null>(null);
 
   // Coordinate and address states for dynamic MapPicker map
-  const [createLat, setCreateLat] = useState(-6.3685);
-  const [createLng, setCreateLng] = useState(106.8335);
+  const [createLat, setCreateLat] = useState(-6.3575291);
+  const [createLng, setCreateLng] = useState(106.8328596);
   const [createAddress, setCreateAddress] = useState("");
 
-  const [editLat, setEditLat] = useState(-6.3685);
-  const [editLng, setEditLng] = useState(106.8335);
+  const [editLat, setEditLat] = useState(-6.3575291);
+  const [editLng, setEditLng] = useState(106.8328596);
   const [editAddress, setEditAddress] = useState("");
 
   // Extract unique campus list for filtering dropdown
@@ -302,8 +302,8 @@ export function AdminKosTable({ kosList, allFacilities }: AdminKosTableProps) {
                       <button
                         onClick={() => {
                           setEditingKos(kos);
-                          setEditLat(kos.latitude || -6.3685);
-                          setEditLng(kos.longitude || 106.8335);
+                          setEditLat(kos.latitude || -6.3575291);
+                          setEditLng(kos.longitude || 106.8328596);
                           setEditAddress(kos.address || "");
                         }}
                         className="p-1.5 rounded-lg border border-line bg-white text-ink-500 hover:text-brand-700 hover:border-brand-600/40 hover:bg-brand-100/30 transition-all cursor-pointer"

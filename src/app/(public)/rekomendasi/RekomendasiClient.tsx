@@ -645,7 +645,7 @@ export function RekomendasiClient({
               step="any"
               value={latInput}
               onChange={(e) => setLatInput(e.target.value)}
-              placeholder="-6.3685"
+              placeholder="-6.357529"
               className="w-full min-h-[44px] px-3 bg-white border border-hairline text-[13px] text-ink font-mono focus-visible:outline-2 focus-visible:outline-skycta"
             />
           </div>
@@ -660,7 +660,7 @@ export function RekomendasiClient({
               step="any"
               value={lngInput}
               onChange={(e) => setLngInput(e.target.value)}
-              placeholder="106.8335"
+              placeholder="106.832860"
               className="w-full min-h-[44px] px-3 bg-white border border-hairline text-[13px] text-ink font-mono focus-visible:outline-2 focus-visible:outline-skycta"
             />
           </div>
